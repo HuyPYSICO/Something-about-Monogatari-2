@@ -4,11 +4,9 @@ import { ArrowRight, Play, Search, SlidersHorizontal } from 'lucide-react';
 import {
   HEROINES,
   INSTALLMENTS,
-  SAGAS,
   WATCH_ORDERS,
   type Episode,
   type HeroineName,
-  type SagaId,
   type StoryArc,
   type WatchOrderId,
 } from '../data/monogatari-catalog';
@@ -47,7 +45,7 @@ export function CatalogHome({
   onOpenArc,
 }: CatalogHomeProps) {
   const t = getUiText(lang);
-  const [selectedSaga, setSelectedSaga] = useState<SagaId | 'all'>('all');
+  const [selectedInstallment, setSelectedInstallment] = useState<string | 'all'>('all');
   const [selectedHeroine, setSelectedHeroine] = useState<HeroineName | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -56,13 +54,13 @@ export function CatalogHome({
       getOrderedArcs(
         watchOrder,
         {
-          sagaId: selectedSaga,
+          installmentId: selectedInstallment,
           heroine: selectedHeroine,
           searchQuery,
         },
         arcs
       ),
-    [arcs, watchOrder, selectedSaga, selectedHeroine, searchQuery]
+    [arcs, watchOrder, selectedInstallment, selectedHeroine, searchQuery]
   );
 
   const featuredArc = useMemo(() => {
@@ -320,41 +318,41 @@ export function CatalogHome({
           </div>
         </div>
 
-        {/* Saga Filter Segmented Controls */}
+        {/* Installment Filter Segmented Controls */}
         <div
           role="tablist"
-          aria-label="Saga filter"
+          aria-label={lang === 'en' ? 'Installment filter' : 'Lọc theo phần'}
           className="flex flex-wrap items-center gap-2 pb-4 mb-8 border-b border-[#F5F5F0]/12"
         >
           <button
             type="button"
             role="tab"
-            aria-selected={selectedSaga === 'all'}
-            onClick={() => setSelectedSaga('all')}
+            aria-selected={selectedInstallment === 'all'}
+            onClick={() => setSelectedInstallment('all')}
             className={`px-4 py-2 rounded-md text-xs sm:text-sm font-medium border whitespace-nowrap shrink-0 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 ${
-              selectedSaga === 'all'
+              selectedInstallment === 'all'
                 ? 'bg-[#F5F5F0] text-[#0A0A0A] border-[#F5F5F0] font-semibold shadow-[0_4px_14px_rgba(245,245,240,0.16)]'
                 : 'bg-[#121212] text-[#F5F5F0]/70 border-[#F5F5F0]/15 hover:text-[#F5F5F0] hover:border-[#F5F5F0]/40'
             }`}
           >
-            {t.catalog.allSagas}
+            {t.catalog.allInstallments}
           </button>
-          {SAGAS.map((saga) => {
-            const active = selectedSaga === saga.id;
+          {INSTALLMENTS.map((installment) => {
+            const active = selectedInstallment === installment.id;
             return (
               <button
-                key={saga.id}
+                key={installment.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setSelectedSaga(saga.id)}
+                onClick={() => setSelectedInstallment(installment.id)}
                 className={`px-4 py-2 rounded-md text-xs sm:text-sm font-medium border whitespace-nowrap shrink-0 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 ${
                   active
                     ? 'bg-[#D90429] text-[#F5F5F0] border-[#D90429] font-semibold shadow-[0_4px_16px_rgba(217,4,41,0.34)]'
                     : 'bg-[#121212] text-[#F5F5F0]/70 border-[#F5F5F0]/15 hover:text-[#F5F5F0] hover:border-[#F5F5F0]/40'
                 }`}
               >
-                {saga.title}
+                {installment.title}
               </button>
             );
           })}
@@ -368,7 +366,7 @@ export function CatalogHome({
             <button
               type="button"
               onClick={() => {
-                setSelectedSaga('all');
+                setSelectedInstallment('all');
                 setSelectedHeroine('all');
                 setSearchQuery('');
               }}

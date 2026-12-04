@@ -1,4 +1,4 @@
-import type { WatchOrderId } from '../data/monogatari-catalog';
+import { STORY_ARCS, type WatchOrderId } from '../data/monogatari-catalog';
 
 export type UiLanguage = 'vi' | 'en';
 
@@ -56,7 +56,12 @@ export const ARC_TRANSLATIONS_EN: Record<string, ArcTranslation> = {
   'mayoi-jiangshi': {
     chronologyEra: 'Aug 20 – Aug 23',
     summary:
-      'An 11-year leap into the past reveals an apocalyptic timeline and forces an unforgettable farewell with Shinobu and Hachikuji.',
+      'An 11-year leap into the past reveals an apocalyptic timeline and forces an unforgettable farewell with Mayoi Hachikuji.',
+  },
+  'shinobu-time': {
+    chronologyEra: 'Aug 21 – Aug 23',
+    summary:
+      'An invisible darkness pursues Koyomi and Hachikuji as they return from a trip through time, bringing Shinobu’s past into focus.',
   },
   'suruga-devil': {
     chronologyEra: 'April · After Koyomi’s Graduation',
@@ -81,7 +86,7 @@ export const ARC_TRANSLATIONS_EN: Record<string, ArcTranslation> = {
   'ougi-formula': {
     chronologyEra: 'Late October',
     summary:
-      'Locked inside a mysterious classroom by Ougi Oshino, Koyomi must solve the freshman class trial and confront Sodachi Oikura.',
+      'Locked inside a mysterious classroom by Ougi Oshino, Koyomi must solve a freshman class trial built around the Monty Hall problem.',
   },
   'ougi-dark': {
     chronologyEra: 'Mar 13 – Mar 14 · University Exam Morning',
@@ -197,7 +202,7 @@ export const EPISODE_TRANSLATIONS_EN: Record<string, { title: string; synopsis: 
     synopsis: 'Yotsugi Ononoki and Yozuru Kagenui warn Koyomi of the point of no return.',
   },
   'owari1-01': {
-    title: 'Ougi Formula — Part I (48m Special)',
+    title: 'Ougi Formula — Special Episode (~47m)',
     synopsis: 'The Monty Hall problem unlocks memories Koyomi deliberately buried.',
   },
   'owari1-04': {
@@ -270,6 +275,30 @@ export const EPISODE_TRANSLATIONS_EN: Record<string, { title: string; synopsis: 
   },
 };
 
+for (const arc of STORY_ARCS) {
+  if (!ARC_TRANSLATIONS_EN[arc.id]) {
+    ARC_TRANSLATIONS_EN[arc.id] = {
+      chronologyEra: 'Monogatari timeline',
+      summary: `${arc.title} is a story arc in the Monogatari series.`,
+    };
+  }
+
+  for (const episode of arc.episodes) {
+    if (!EPISODE_TRANSLATIONS_EN[episode.id]) {
+      const episodeNumber = Number.isInteger(episode.episodeNumber)
+        ? String(episode.episodeNumber).padStart(2, '0')
+        : episode.episodeNumber.toFixed(1).padStart(4, '0');
+      EPISODE_TRANSLATIONS_EN[episode.id] = {
+        title: `${arc.title} — Episode ${episodeNumber}`,
+        synopsis:
+          episode.r2VideoKey || episode.r2HlsKey
+            ? 'Episode details have not been translated yet.'
+            : 'Video link not added yet. Add an MP4 or HLS link in Admin Studio.',
+      };
+    }
+  }
+}
+
 export const WATCH_ORDER_TRANSLATIONS_EN: Record<
   WatchOrderId,
   { name: string; shortName: string; badge: string; description: string }
@@ -337,9 +366,9 @@ export function getUiText(lang: UiLanguage) {
         searchPlaceholder: 'Search Arc, character, Kanji...',
         heroineFilterLabel: 'Filter by Arc Heroine',
         allHeroines: 'All Arc Heroines',
-        allSagas: 'All Sagas',
+        allInstallments: 'All Installments',
         emptyTitle: 'No matching Story Arcs found',
-        emptyDesc: 'Try clearing the heroine filter or switching back to all Sagas.',
+        emptyDesc: 'Try clearing the heroine filter or switching back to all Installments.',
         resetFilters: 'Reset Filters',
         completedLabel: 'Completed',
         watchingLabel: 'Watching',
@@ -476,9 +505,9 @@ export function getUiText(lang: UiLanguage) {
       searchPlaceholder: 'Tìm Arc, nhân vật, Kanji...',
       heroineFilterLabel: 'Lọc theo Nữ chính của Arc',
       allHeroines: 'Mọi nữ chính Arc',
-      allSagas: 'Tất cả Saga',
+      allInstallments: 'Tất cả các phần',
       emptyTitle: 'Không tìm thấy Story Arc phù hợp',
-      emptyDesc: 'Thử xóa bộ lọc nữ chính hoặc chuyển về toàn bộ Saga.',
+      emptyDesc: 'Thử xóa bộ lọc nữ chính hoặc chuyển về toàn bộ các phần.',
       resetFilters: 'Đặt lại bộ lọc',
       completedLabel: 'Hoàn thành',
       watchingLabel: 'Đang xem',

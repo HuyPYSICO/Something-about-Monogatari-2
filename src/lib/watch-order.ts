@@ -11,8 +11,13 @@ export const DEFAULT_FPS = 23.976;
 
 export interface CatalogFilter {
   sagaId?: SagaId | 'all';
+  installmentId?: string | 'all';
   heroine?: HeroineName | 'all';
   searchQuery?: string;
+}
+
+export function hasEpisodeStream(episode: Pick<Episode, 'r2VideoKey' | 'r2HlsKey'>): boolean {
+  return Boolean(episode.r2VideoKey?.trim() || episode.r2HlsKey?.trim());
 }
 
 export interface SubtitleCue {
@@ -36,6 +41,13 @@ export function getOrderedArcs(
 
   return sorted.filter((arc) => {
     if (filter.sagaId && filter.sagaId !== 'all' && arc.sagaId !== filter.sagaId) {
+      return false;
+    }
+    if (
+      filter.installmentId &&
+      filter.installmentId !== 'all' &&
+      arc.installmentId !== filter.installmentId
+    ) {
       return false;
     }
     if (filter.heroine && filter.heroine !== 'all') {

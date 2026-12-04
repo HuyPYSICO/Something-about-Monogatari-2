@@ -50,7 +50,6 @@
   background: #000;
 }
 
-.player-video-stage[data-controls-hidden="true"] > video,
 .player-video-stage:fullscreen > video {
   display: block;
   width: 100%;

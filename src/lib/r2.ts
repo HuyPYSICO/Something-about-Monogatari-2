@@ -220,9 +220,14 @@ export async function resolveEpisodeStream(
   episode: Episode,
   override?: { r2VideoKey?: string; r2HlsKey?: string; r2Subtitles?: SubtitleTrack[] }
 ): Promise<EpisodeStreamPayload> {
-  const videoKey = override?.r2VideoKey !== undefined ? override.r2VideoKey : episode.r2VideoKey;
-  const hlsKey = override?.r2HlsKey !== undefined ? override.r2HlsKey : episode.r2HlsKey;
+  const videoKey =
+    override?.r2VideoKey !== undefined ? override.r2VideoKey : episode.r2VideoKey ?? '';
+  const hlsKey = override?.r2HlsKey !== undefined ? override.r2HlsKey : episode.r2HlsKey ?? '';
   const subtitleTracks = override?.r2Subtitles?.length ? override.r2Subtitles : episode.r2Subtitles;
+
+  if (!videoKey.trim() && !hlsKey.trim()) {
+    throw new Error('No video source is configured for this episode. Add an MP4 or HLS link in Admin Studio.');
+  }
 
   const hasDirectVideoUrl = Boolean(videoKey && isHttpUrl(videoKey));
   const hasDirectHlsUrl = Boolean(hlsKey && isHttpUrl(hlsKey));

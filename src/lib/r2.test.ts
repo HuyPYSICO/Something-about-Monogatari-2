@@ -35,6 +35,17 @@ test('resolveEpisodeStream returns pasted direct R2 https:// MP4 URL and sets mp
   );
 });
 
+test('resolveEpisodeStream rejects an episode without a configured video source', async () => {
+  const pendingEpisode = STORY_ARCS.flatMap((arc) => arc.episodes).find(
+    (episode) => !episode.r2VideoKey && !episode.r2HlsKey
+  );
+  assert.ok(pendingEpisode);
+  await assert.rejects(
+    resolveEpisodeStream(pendingEpisode),
+    /No video source is configured for this episode/
+  );
+});
+
 test('sanitizeMediaLocation permits https URLs and workspace src paths while rejecting unsafe schemes or traversal', () => {
   assert.equal(
     sanitizeMediaLocation('https://pub-123.r2.dev/cover.png'),

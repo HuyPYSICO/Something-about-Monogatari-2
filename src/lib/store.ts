@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { HeroineName, SubtitleTrack, WatchOrderId } from '../data/monogatari-catalog';
+import type {
+  Episode,
+  HeroineName,
+  SubtitleTrack,
+  WatchOrderId,
+} from '../data/monogatari-catalog';
 import { isAssSubtitleLocation } from './r2';
 
 export interface WatchProgressRecord {
@@ -42,6 +47,8 @@ export interface PersistedAppState {
   progress: Record<string, WatchProgressRecord>;
   episodeOverrides: Record<string, EpisodeOverride>;
   arcOverrides: Record<string, ArcOverride>;
+  customEpisodes: Record<string, Episode>;
+  deletedEpisodeIds: string[];
 }
 
 const DATA_DIR = path.resolve(process.cwd(), '.data');
@@ -54,6 +61,8 @@ function defaultState(): PersistedAppState {
     progress: {},
     episodeOverrides: {},
     arcOverrides: {},
+    customEpisodes: {},
+    deletedEpisodeIds: [],
   };
 }
 
@@ -81,6 +90,13 @@ export function loadStore(): PersistedAppState {
         episodeOverrides,
         arcOverrides:
           parsed.arcOverrides && typeof parsed.arcOverrides === 'object' ? parsed.arcOverrides : {},
+        customEpisodes:
+          parsed.customEpisodes && typeof parsed.customEpisodes === 'object'
+            ? parsed.customEpisodes
+            : {},
+        deletedEpisodeIds: Array.isArray(parsed.deletedEpisodeIds)
+          ? parsed.deletedEpisodeIds.filter((id): id is string => typeof id === 'string')
+          : [],
       };
       return memoryState;
     }
@@ -144,4 +160,23 @@ export function upsertArcOverride(
   };
   saveStore(state);
   return state.arcOverrides;
+}
+
+export function upsertCustomEpisode(episode: Episode): Episode {
+  const state = loadStore();
+  state.customEpisodes[episode.id] = episode;
+  state.deletedEpisodeIds = state.deletedEpisodeIds.filter((id) => id !== episode.id);
+  saveStore(state);
+  return episode;
+}
+
+export function deletePersistedEpisode(episodeId: string): void {
+  const state = loadStore();
+  delete state.customEpisodes[episodeId];
+  delete state.episodeOverrides[episodeId];
+  delete state.progress[episodeId];
+  if (!state.deletedEpisodeIds.includes(episodeId)) {
+    state.deletedEpisodeIds.push(episodeId);
+  }
+  saveStore(state);
 }

@@ -27,9 +27,9 @@ import {
   VolumeX,
 } from 'lucide-react';
 import {
-  SAGAS,
+  INSTALLMENTS,
   WATCH_ORDERS,
-  type SagaId,
+  type Installment,
   type StoryArc,
   type WatchOrderId,
 } from '../data/monogatari-catalog';
@@ -42,6 +42,7 @@ import {
   getNextEpisode,
   getOrderedEpisodes,
   getPreviousEpisode,
+  hasEpisodeStream,
   parseAssSubtitles,
   type SubtitleCue,
 } from '../lib/watch-order';
@@ -129,37 +130,35 @@ export function MonogatariPlayer({
 
   const orderedQueue = useMemo(() => getOrderedEpisodes(watchOrder, arcs), [watchOrder, arcs]);
 
-  const seasonGroups = useMemo(() => {
-    const grouped = new Map<
-      SagaId,
-      { saga: (typeof SAGAS)[number]; items: Array<{ episode: (typeof orderedQueue)[number]; globalIndex: number }> }
-    >();
-    for (const saga of SAGAS) {
-      grouped.set(saga.id, { saga, items: [] });
+  const installmentGroups = useMemo(() => {
+    type InstallmentGroup = {
+      installment: Installment;
+      items: Array<{ episode: (typeof orderedQueue)[number]; globalIndex: number }>;
+    };
+    const grouped = new Map<string, InstallmentGroup>();
+    for (const installment of INSTALLMENTS) {
+      grouped.set(installment.id, { installment, items: [] });
     }
     orderedQueue.forEach((ep, globalIndex) => {
-      const sagaId = arcById.get(ep.arcId)?.sagaId ?? 'first-season';
-      const bucket = grouped.get(sagaId);
-      if (bucket) {
-        bucket.items.push({ episode: ep, globalIndex });
+      const group = grouped.get(ep.installmentId);
+      if (!group) {
+        throw new Error(`Unknown installment "${ep.installmentId}" for episode "${ep.id}"`);
       }
+      group.items.push({ episode: ep, globalIndex });
     });
-    return SAGAS.map((saga) => grouped.get(saga.id)!).filter((g) => g.items.length > 0);
-  }, [orderedQueue, arcById]);
+    return INSTALLMENTS.map((installment) => grouped.get(installment.id)!);
+  }, [orderedQueue]);
 
-  const [expandedSeasons, setExpandedSeasons] = useState<Record<SagaId, boolean>>(() => ({
-    'first-season': true,
-    'second-season': false,
-    'final-season': false,
-    'off-monster-season': false,
+  const [expandedInstallments, setExpandedInstallments] = useState<Record<string, boolean>>(() => ({
+    bakemonogatari: true,
   }));
 
   useEffect(() => {
-    if (!arc?.sagaId) return;
-    setExpandedSeasons((prev) =>
-      prev[arc.sagaId] ? prev : { ...prev, [arc.sagaId]: true }
+    if (!episode?.installmentId) return;
+    setExpandedInstallments((prev) =>
+      prev[episode.installmentId] ? prev : { ...prev, [episode.installmentId]: true }
     );
-  }, [arc?.sagaId, episodeId]);
+  }, [episode?.installmentId, episodeId]);
 
   const nextEpisode = useMemo(
     () => getNextEpisode(episodeId, watchOrder, arcs),
@@ -216,9 +215,32 @@ export function MonogatariPlayer({
     let cancelled = false;
     setLoadingStream(true);
     setStreamError(null);
+    setStreamData(null);
     setCurrentTime(0);
     setIsPlaying(false);
     setControlsVisible(true);
+
+    if (!episode) {
+      setLoadingStream(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (!hasEpisodeStream(episode)) {
+      setLoadingStream(false);
+      setStreamError(
+        lang === 'en'
+          ? 'This episode does not have a video link yet. Add an MP4 or HLS link in Admin Studio.'
+          : 'Tập này chưa có link phát. Hãy thêm link MP4 hoặc HLS trong trang quản trị.'
+      );
+      videoRef.current?.pause();
+      videoRef.current?.removeAttribute('src');
+      videoRef.current?.load();
+      return () => {
+        cancelled = true;
+      };
+    }
 
     fetch(`/api/stream/${encodeURIComponent(episodeId)}`)
       .then(async (res) => {
@@ -247,7 +269,7 @@ export function MonogatariPlayer({
     return () => {
       cancelled = true;
     };
-  }, [episodeId]);
+  }, [episodeId, episode?.r2VideoKey, episode?.r2HlsKey, lang]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -1071,17 +1093,17 @@ export function MonogatariPlayer({
                 data-testid="player-queue"
                 className="space-y-3 max-h-[580px] overflow-y-auto pr-1"
               >
-                {seasonGroups.map(({ saga, items }) => {
-                  const isExpanded = Boolean(expandedSeasons[saga.id]);
+                {installmentGroups.map(({ installment, items }, groupIndex) => {
+                  const isExpanded = Boolean(expandedInstallments[installment.id]);
                   const hasActiveEpisode = items.some((entry) => entry.episode.id === episode.id);
-                  const watchedInSeason = items.filter((entry) =>
+                  const watchedInInstallment = items.filter((entry) =>
                     Boolean(progress[entry.episode.id]?.completed)
                   ).length;
 
                   return (
                     <div
-                      key={saga.id}
-                      data-testid={`queue-season-${saga.id}`}
+                      key={installment.id}
+                      data-testid={`queue-installment-${installment.id}`}
                       className={`rounded-lg border overflow-hidden transition-colors ${
                         hasActiveEpisode
                           ? 'border-[#E0A800]/45 bg-[#15130E]'
@@ -1092,9 +1114,9 @@ export function MonogatariPlayer({
                         type="button"
                         aria-expanded={isExpanded}
                         onClick={() =>
-                          setExpandedSeasons((prev) => ({
+                          setExpandedInstallments((prev) => ({
                             ...prev,
-                            [saga.id]: !prev[saga.id],
+                            [installment.id]: !prev[installment.id],
                           }))
                         }
                         className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-[#F5F5F0]/[0.05] transition-colors cursor-pointer"
@@ -1107,18 +1129,21 @@ export function MonogatariPlayer({
                                 aria-hidden="true"
                               />
                             )}
+                            <span className="font-mono text-[10px] text-[#E0A800] shrink-0">
+                              {String(groupIndex + 1).padStart(2, '0')}
+                            </span>
                             <span className="font-display text-sm font-semibold text-[#F5F5F0] truncate">
-                              {saga.title}
+                              {installment.title}
                             </span>
                           </div>
                           <div className="font-mono text-[10px] text-[#F5F5F0]/50 truncate mt-0.5">
-                            {saga.japaneseTitle}
+                            {installment.japaneseTitle}
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="font-mono text-[11px] text-[#E0A800] bg-black/50 border border-[#F5F5F0]/12 rounded px-1.5 py-0.5">
-                            {watchedInSeason > 0 ? `${watchedInSeason}/` : ''}
+                            {watchedInInstallment > 0 ? `${watchedInInstallment}/` : ''}
                             {items.length} {t.player.episodesUnit}
                           </span>
                           <ChevronDown
@@ -1131,10 +1156,17 @@ export function MonogatariPlayer({
 
                       {isExpanded && (
                         <div className="p-2 pt-0.5 space-y-1.5 border-t border-[#F5F5F0]/10">
+                          {items.length === 0 && (
+                            <p className="px-2 py-3 text-center text-xs text-[#F5F5F0]/45">
+                              {lang === 'en' ? 'No episodes added yet' : 'Chưa có tập nào được thêm'}
+                            </p>
+                          )}
                           {items.map(({ episode: item, globalIndex }) => {
                             const isCurrent = item.id === episode.id;
                             const isNext = nextEpisode?.id === item.id;
                             const done = Boolean(progress[item.id]?.completed);
+                            const hasStream = hasEpisodeStream(item);
+                            const missingLinkLabel = lang === 'en' ? 'Link missing' : 'Thiếu link';
                             const itemTitle =
                               lang === 'en' && EPISODE_TRANSLATIONS_EN[item.id]
                                 ? EPISODE_TRANSLATIONS_EN[item.id].title
@@ -1146,13 +1178,19 @@ export function MonogatariPlayer({
                                 key={item.id}
                                 type="button"
                                 data-queue-ep={item.id}
+                                disabled={!hasStream}
+                                title={!hasStream ? missingLinkLabel : undefined}
                                 onClick={() => onSelectEpisode(item.id)}
-                                className={`w-full text-left p-2 rounded-md border transition-all duration-200 cursor-pointer flex items-center gap-2.5 hover:-translate-y-0.5 ${
+                                className={`w-full text-left p-2 rounded-md border transition-all duration-200 flex items-center gap-2.5 ${
                                   isCurrent
                                     ? 'bg-[#D90429] text-[#F5F5F0] border-[#D90429] shadow-[0_6px_16px_rgba(217,4,41,0.28)]'
                                     : isNext
                                       ? 'bg-[#1D1A12] text-[#F5F5F0] border-[#E0A800]/60 hover:border-[#E0A800]'
-                                      : 'bg-[#171717] text-[#F5F5F0]/85 border-[#F5F5F0]/10 hover:border-[#F5F5F0]/35 hover:bg-[#1D1D1D]'
+                                      : 'bg-[#171717] text-[#F5F5F0]/85 border-[#F5F5F0]/10'
+                                } ${
+                                  hasStream
+                                    ? 'cursor-pointer hover:-translate-y-0.5 hover:border-[#F5F5F0]/35 hover:bg-[#1D1D1D]'
+                                    : 'cursor-not-allowed opacity-60'
                                 }`}
                               >
                                 {itemThumb && (
@@ -1168,7 +1206,9 @@ export function MonogatariPlayer({
                                       {String(globalIndex + 1).padStart(2, '0')} · {item.code}
                                     </span>
                                     <span className="opacity-75 shrink-0">
-                                      {isCurrent
+                                      {!hasStream
+                                        ? missingLinkLabel
+                                        : isCurrent
                                         ? t.player.nowPlaying
                                         : isNext
                                           ? t.player.upNext

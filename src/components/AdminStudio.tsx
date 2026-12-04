@@ -9,7 +9,9 @@ import {
   Lock,
   LogOut,
   Play,
+  Plus,
   Search,
+  Trash2,
   Upload,
   UploadCloud,
   X,
@@ -19,7 +21,7 @@ import {
   type HeroineName,
   type StoryArc,
 } from '../data/monogatari-catalog';
-import { formatDuration } from '../lib/watch-order';
+import { formatDuration, hasEpisodeStream } from '../lib/watch-order';
 import type { R2ConfigStatus } from '../lib/r2';
 import { getUiText, type UiLanguage } from '../lib/i18n';
 
@@ -118,6 +120,14 @@ export function AdminStudio({
   const [epEdStart, setEpEdStart] = useState(1350);
   const [epEdEnd, setEpEdEnd] = useState(1440);
 
+  const [showAddEpisode, setShowAddEpisode] = useState(false);
+  const [addEpisodeBusy, setAddEpisodeBusy] = useState(false);
+  const [addEpisodeError, setAddEpisodeError] = useState<string | null>(null);
+  const [newEpisodeArcId, setNewEpisodeArcId] = useState('');
+  const [newEpisodeNumber, setNewEpisodeNumber] = useState('');
+  const [newEpisodeCode, setNewEpisodeCode] = useState('');
+  const [newEpisodeTitle, setNewEpisodeTitle] = useState('');
+
   // R2 Multipart Upload Modal
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [uploadPrefix, setUploadPrefix] = useState('monogatari/bakemonogatari/ep01');
@@ -141,11 +151,18 @@ export function AdminStudio({
   useEffect(() => {
     if (!currentPair) return;
     const { ep, arc } = currentPair;
-    setVideoKey(ep.r2VideoKey);
-    setHlsKey(ep.r2HlsKey);
+    const currentHlsKey = ep.r2HlsKey ?? '';
+    setVideoKey(ep.r2VideoKey ?? '');
+    setHlsKey(currentHlsKey);
     const matchingSub = ep.r2Subtitles.find((s) => s.lang === subLang);
     setSubKey(matchingSub?.r2Key ?? `monogatari/subs/${ep.id}.${subLang}.ass`);
-    setUploadPrefix(ep.r2HlsKey.startsWith('http') ? `monogatari/${arc.id}/${ep.id}` : ep.r2HlsKey.replace(/\/[^/]+$/, ''));
+    setUploadPrefix(
+      currentHlsKey.startsWith('http')
+        ? `monogatari/${arc.id}/${ep.id}`
+        : currentHlsKey
+          ? currentHlsKey.replace(/\/[^/]+$/, '')
+          : `monogatari/${arc.id}/${ep.id}`
+    );
 
     setThumbnailUrl(ep.thumbnailUrl || '');
     setArcCoverImage(arc.coverImage || '');
@@ -256,6 +273,82 @@ export function AdminStudio({
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAddEpisode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setAddEpisodeBusy(true);
+    setAddEpisodeError(null);
+    try {
+      const arc = arcs.find((entry) => entry.id === newEpisodeArcId);
+      if (!arc) throw new Error(lang === 'en' ? 'Select a Story Arc.' : 'Hãy chọn Story Arc.');
+      const episodeNumber = Number(newEpisodeNumber);
+      const res = await fetch('/api/admin/episodes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          arcId: arc.id,
+          episodeNumber: Number.isFinite(episodeNumber) ? episodeNumber : arc.episodes.length + 1,
+          code: newEpisodeCode.trim(),
+          title: newEpisodeTitle.trim(),
+          japaneseTitle: '',
+          heroine: arc.heroine,
+          narrator: arc.narrator,
+          synopsis: lang === 'en'
+            ? 'Episode details have not been added yet.'
+            : 'Chưa có mô tả cho tập này.',
+          durationSec: 1440,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Could not add episode.');
+      setShowAddEpisode(false);
+      setNewEpisodeArcId('');
+      setNewEpisodeNumber('');
+      setNewEpisodeCode('');
+      setNewEpisodeTitle('');
+      setSelectedEpId(json.episode.id);
+      onRefreshCatalog();
+    } catch (err) {
+      setAddEpisodeError(err instanceof Error ? err.message : 'Could not add episode.');
+    } finally {
+      setAddEpisodeBusy(false);
+    }
+  };
+
+  const handleDeleteEpisode = async () => {
+    if (!token || !currentPair) return;
+    const confirmed = window.confirm(
+      lang === 'en'
+        ? `Delete episode "${currentPair.ep.title}"?`
+        : `Xóa tập "${currentPair.ep.title}"?`
+    );
+    if (!confirmed) return;
+    try {
+      const res = await fetch(
+        `/api/admin/episodes/${encodeURIComponent(currentPair.ep.id)}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Could not delete episode.');
+      setSaveFeedback({
+        ok: true,
+        text: lang === 'en' ? 'Episode deleted.' : 'Đã xóa tập phim.',
+      });
+      onRefreshCatalog();
+    } catch (err) {
+      setSaveFeedback({
+        ok: false,
+        text: err instanceof Error ? err.message : 'Could not delete episode.',
+      });
     }
   };
 
@@ -650,10 +743,88 @@ export function AdminStudio({
             />
           </div>
 
+          <button
+            type="button"
+            onClick={() => {
+              setShowAddEpisode((visible) => !visible);
+              setAddEpisodeError(null);
+              setNewEpisodeArcId(arcFilter !== 'all' ? arcFilter : arcs[0]?.id ?? '');
+            }}
+            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-md border border-[#E0A800]/45 bg-[#1D1A12] text-xs font-semibold text-[#E0A800] hover:border-[#E0A800] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {lang === 'en' ? 'Add Episode' : 'Thêm tập'}
+          </button>
+
+          {showAddEpisode && (
+            <form
+              onSubmit={handleAddEpisode}
+              className="rounded-lg border border-[#F5F5F0]/15 bg-[#0D0D0D] p-3 space-y-2.5"
+            >
+              <select
+                value={newEpisodeArcId}
+                onChange={(e) => setNewEpisodeArcId(e.target.value)}
+                className="w-full px-2.5 py-2 rounded-md bg-[#0A0A0A] border border-[#F5F5F0]/20 text-xs text-[#F5F5F0]"
+                required
+              >
+                <option value="">
+                  {lang === 'en' ? 'Select Story Arc' : 'Chọn Story Arc'}
+                </option>
+                {arcs.map((arc) => (
+                  <option key={arc.id} value={arc.id}>
+                    {arc.title}
+                  </option>
+                ))}
+              </select>
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="number"
+                  min="1"
+                  step="0.5"
+                  value={newEpisodeNumber}
+                  onChange={(e) => setNewEpisodeNumber(e.target.value)}
+                  placeholder={lang === 'en' ? 'Number' : 'Số tập'}
+                  className="col-span-1 px-2.5 py-2 rounded-md bg-[#0A0A0A] border border-[#F5F5F0]/20 text-xs text-[#F5F5F0]"
+                  required
+                />
+                <input
+                  value={newEpisodeCode}
+                  onChange={(e) => setNewEpisodeCode(e.target.value)}
+                  placeholder={lang === 'en' ? 'Code' : 'Mã tập'}
+                  className="col-span-2 px-2.5 py-2 rounded-md bg-[#0A0A0A] border border-[#F5F5F0]/20 text-xs text-[#F5F5F0]"
+                />
+              </div>
+              <input
+                value={newEpisodeTitle}
+                onChange={(e) => setNewEpisodeTitle(e.target.value)}
+                placeholder={lang === 'en' ? 'Episode title' : 'Tên tập'}
+                className="w-full px-2.5 py-2 rounded-md bg-[#0A0A0A] border border-[#F5F5F0]/20 text-xs text-[#F5F5F0]"
+                required
+              />
+              {addEpisodeError && (
+                <p className="text-[11px] text-red-300">{addEpisodeError}</p>
+              )}
+              <button
+                type="submit"
+                disabled={addEpisodeBusy}
+                className="w-full px-3 py-2 rounded-md bg-[#D90429] text-xs font-semibold text-white disabled:opacity-50 cursor-pointer"
+              >
+                {addEpisodeBusy
+                  ? lang === 'en'
+                    ? 'Adding...'
+                    : 'Đang thêm...'
+                  : lang === 'en'
+                    ? 'Create Episode'
+                    : 'Tạo tập'}
+              </button>
+            </form>
+          )}
+
           <div className="space-y-1.5 max-h-[540px] overflow-y-auto pr-1">
             {filteredEpisodes.map(({ arc, ep }) => {
               const active = ep.id === currentPair?.ep.id;
               const thumb = ep.thumbnailUrl || arc.coverImage;
+              const hasStream = hasEpisodeStream(ep);
               return (
                 <button
                   key={ep.id}
@@ -676,6 +847,15 @@ export function AdminStudio({
                       <span className="text-[#F5F5F0]/45 truncate">{arc.title}</span>
                     </div>
                     <div className="text-xs font-medium truncate mt-0.5">{ep.title}</div>
+                    <div className={`text-[10px] mt-0.5 ${hasStream ? 'text-emerald-400/80' : 'text-[#E0A800]'}`}>
+                      {hasStream
+                        ? lang === 'en'
+                          ? 'Video link configured'
+                          : 'Đã có link video'
+                        : lang === 'en'
+                          ? 'Video link missing'
+                          : 'Chưa có link video'}
+                    </div>
                   </div>
                 </button>
               );
@@ -696,14 +876,24 @@ export function AdminStudio({
                   {epCode || currentPair.ep.code} — {epTitle || currentPair.ep.title}
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => onOpenEpisode(currentPair.ep.id)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-[#F5F5F0]/25 bg-[#0A0A0A] text-xs font-medium text-[#F5F5F0] hover:border-[#F5F5F0] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
-              >
-                <Play className="w-3.5 h-3.5" />
-                {a.openInPlayer}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenEpisode(currentPair.ep.id)}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-[#F5F5F0]/25 bg-[#0A0A0A] text-xs font-medium text-[#F5F5F0] hover:border-[#F5F5F0] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  {a.openInPlayer}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteEpisode}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-red-400/35 bg-red-950/30 text-xs font-medium text-red-200 hover:border-red-400 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {lang === 'en' ? 'Delete' : 'Xóa'}
+                </button>
+              </div>
             </div>
 
             {/* 3 Navigation Tabs */}

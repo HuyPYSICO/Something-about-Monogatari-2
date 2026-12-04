@@ -13,6 +13,8 @@ export type HeroineName =
   | 'Nadeko Sengoku'
   | 'Tsubasa Hanekawa'
   | 'Shinobu Oshino'
+  | 'Karen Araragi'
+  | 'Tsukihi Araragi'
   | 'Karen & Tsukihi Araragi'
   | 'Yotsugi Ononoki'
   | 'Ougi Oshino'
@@ -41,8 +43,8 @@ export interface Episode {
   narrator: string;
   heroine: HeroineName;
   synopsis: string;
-  r2VideoKey: string;
-  r2HlsKey: string;
+  r2VideoKey?: string;
+  r2HlsKey?: string;
   r2Subtitles: SubtitleTrack[];
   thumbnailUrl?: string;
 }
@@ -160,7 +162,7 @@ export const INSTALLMENTS: Installment[] = [
   {
     id: 'kizumonogatari',
     sagaId: 'first-season',
-    title: 'Kizumonogatari I–III',
+    title: 'Kizumonogatari',
     japaneseTitle: '傷物語',
     format: 'Film Trilogy',
     year: 2016,
@@ -188,10 +190,20 @@ export const INSTALLMENTS: Installment[] = [
     studio: 'SHAFT',
   },
   {
-    id: 'monogatari-second-season',
+    id: 'nekomonogatari-white',
     sagaId: 'second-season',
-    title: 'Monogatari Series: Second Season',
-    japaneseTitle: '〈物語〉シリーズ セカンドシーズン',
+    title: 'Nekomonogatari (White)',
+    japaneseTitle: '猫物語(白)',
+    format: 'TV Series',
+    year: 2013,
+    director: 'Tomoyuki Itamura',
+    studio: 'SHAFT',
+  },
+  {
+    id: 'kabukimonogatari',
+    sagaId: 'second-season',
+    title: 'Kabukimonogatari',
+    japaneseTitle: '傾物語',
     format: 'TV Series',
     year: 2013,
     director: 'Tomoyuki Itamura',
@@ -208,22 +220,42 @@ export const INSTALLMENTS: Installment[] = [
     studio: 'SHAFT',
   },
   {
+    id: 'otorimonogatari',
+    sagaId: 'second-season',
+    title: 'Otorimonogatari',
+    japaneseTitle: '囮物語',
+    format: 'TV Series',
+    year: 2013,
+    director: 'Tomoyuki Itamura',
+    studio: 'SHAFT',
+  },
+  {
+    id: 'onimonogatari',
+    sagaId: 'second-season',
+    title: 'Onimonogatari',
+    japaneseTitle: '鬼物語',
+    format: 'TV Series',
+    year: 2013,
+    director: 'Tomoyuki Itamura',
+    studio: 'SHAFT',
+  },
+  {
+    id: 'koimonogatari',
+    sagaId: 'second-season',
+    title: 'Koimonogatari',
+    japaneseTitle: '恋物語',
+    format: 'TV Series',
+    year: 2013,
+    director: 'Tomoyuki Itamura',
+    studio: 'SHAFT',
+  },
+  {
     id: 'tsukimonogatari',
     sagaId: 'final-season',
     title: 'Tsukimonogatari',
     japaneseTitle: '憑物語',
     format: 'Special',
     year: 2014,
-    director: 'Tomoyuki Itamura',
-    studio: 'SHAFT',
-  },
-  {
-    id: 'owarimonogatari-1',
-    sagaId: 'final-season',
-    title: 'Owarimonogatari (Part I)',
-    japaneseTitle: '終物語(上)',
-    format: 'TV Series',
-    year: 2015,
     director: 'Tomoyuki Itamura',
     studio: 'SHAFT',
   },
@@ -238,9 +270,19 @@ export const INSTALLMENTS: Installment[] = [
     studio: 'SHAFT',
   },
   {
+    id: 'owarimonogatari-1',
+    sagaId: 'final-season',
+    title: 'Owarimonogatari S1',
+    japaneseTitle: '終物語(上)',
+    format: 'TV Series',
+    year: 2015,
+    director: 'Tomoyuki Itamura',
+    studio: 'SHAFT',
+  },
+  {
     id: 'owarimonogatari-2',
     sagaId: 'final-season',
-    title: 'Owarimonogatari (Part II)',
+    title: 'Owarimonogatari S2',
     japaneseTitle: '終物語(下)',
     format: 'TV Series',
     year: 2017,
@@ -260,7 +302,7 @@ export const INSTALLMENTS: Installment[] = [
   {
     id: 'off-monster-season',
     sagaId: 'off-monster-season',
-    title: 'Monogatari Series: Off & Monster Season',
+    title: 'Monogatari Series Off & Monster Season',
     japaneseTitle: '〈物語〉シリーズ オフ&モンスターシーズン',
     format: 'ONA',
     year: 2024,
@@ -304,7 +346,7 @@ function makeSubs(slug: string): SubtitleTrack[] {
   ];
 }
 
-export const STORY_ARCS: StoryArc[] = [
+const STORY_ARCS_WITH_STREAMS: StoryArc[] = [
   {
     id: 'hitagi-crab',
     installmentId: 'bakemonogatari',
@@ -628,17 +670,17 @@ export const STORY_ARCS: StoryArc[] = [
     id: 'karen-bee',
     installmentId: 'nisemonogatari',
     sagaId: 'first-season',
-    title: 'Karen Bee & Tsukihi Phoenix',
-    japaneseTitle: 'かれんビー / つきひフェニックス',
-    kanjiMark: '偽',
-    heroine: 'Karen & Tsukihi Araragi',
+    title: 'Karen Bee',
+    japaneseTitle: 'かれんビー',
+    kanjiMark: '蜂',
+    heroine: 'Karen Araragi',
     narrator: 'Koyomi Araragi',
     releaseYear: 2012,
     chronologyEra: 'Nghỉ Hè · Cuối tháng 7 – Đầu tháng 8',
     themeColor: '#E0A800',
     coverImage: IMG_NISE,
     summary:
-      'Kẻ lừa đảo Kaiki Deishuu xuất hiện tại thị trấn, kéo theo phép thử về "hàng giả" còn chân thật hơn cả bản gốc đối với hai cô em gái nhà Araragi.',
+      'Karen cùng Koyomi truy tìm kẻ lừa đảo Kaiki Deishuu sau khi chị em nhà Araragi bị cuốn vào một lời nguyền.',
     orderRank: { 'light-novel': 7, broadcast: 6, chronological: 8 },
     episodes: [
       {
@@ -725,7 +767,7 @@ export const STORY_ARCS: StoryArc[] = [
   },
   {
     id: 'tsubasa-tiger',
-    installmentId: 'monogatari-second-season',
+    installmentId: 'nekomonogatari-white',
     sagaId: 'second-season',
     title: 'Tsubasa Tiger',
     japaneseTitle: 'つばさタイガー',
@@ -743,7 +785,7 @@ export const STORY_ARCS: StoryArc[] = [
       {
         id: 'ss-01',
         arcId: 'tsubasa-tiger',
-        installmentId: 'monogatari-second-season',
+        installmentId: 'nekomonogatari-white',
         episodeNumber: 1,
         code: 'SS·01',
         title: 'Tsubasa Tiger — Phần I',
@@ -764,25 +806,25 @@ export const STORY_ARCS: StoryArc[] = [
   },
   {
     id: 'mayoi-jiangshi',
-    installmentId: 'monogatari-second-season',
+    installmentId: 'kabukimonogatari',
     sagaId: 'second-season',
-    title: 'Mayoi Jiangshi & Shinobu Time',
-    japaneseTitle: 'まよいキョンシー / しのぶタイム',
-    kanjiMark: '鬼',
-    heroine: 'Shinobu Oshino',
+    title: 'Mayoi Jiangshi',
+    japaneseTitle: 'まよいキョンシー',
+    kanjiMark: '傾',
+    heroine: 'Mayoi Hachikuji',
     narrator: 'Koyomi Araragi',
     releaseYear: 2013,
     chronologyEra: '20/08 – 23/08',
     themeColor: '#D90429',
     coverImage: IMG_MAYOI_JIANGSHI,
     summary:
-      'Hành trình du hành ngược 11 năm về quá khứ và sự thật khiến Shinobu — cùng một cô bé ba lô đỏ — phải đưa ra quyết định sinh tử.',
+      'Trong chuyến du hành ngược 11 năm về quá khứ, Koyomi và Mayoi phát hiện một dòng thời gian đã diệt vong.',
     orderRank: { 'light-novel': 10, broadcast: 9, chronological: 9 },
     episodes: [
       {
         id: 'ss-07',
         arcId: 'mayoi-jiangshi',
-        installmentId: 'monogatari-second-season',
+        installmentId: 'kabukimonogatari',
         episodeNumber: 7,
         code: 'SS·07',
         title: 'Mayoi Jiangshi — Phần I',
@@ -800,10 +842,29 @@ export const STORY_ARCS: StoryArc[] = [
         r2HlsKey: 'monogatari/second-season/ep07/master.m3u8',
         r2Subtitles: makeSubs('ss-07'),
       },
+    ],
+  },
+  {
+    id: 'shinobu-time',
+    installmentId: 'onimonogatari',
+    sagaId: 'second-season',
+    title: 'Shinobu Time',
+    japaneseTitle: 'しのぶタイム',
+    kanjiMark: '鬼',
+    heroine: 'Shinobu Oshino',
+    narrator: 'Koyomi Araragi',
+    releaseYear: 2013,
+    chronologyEra: '21/08 – 23/08',
+    themeColor: '#D90429',
+    coverImage: IMG_SHINOBU_TIME,
+    summary:
+      'Bóng đen vô hình truy đuổi Koyomi và Hachikuji trên đường trở về từ chuyến du hành thời gian.',
+    orderRank: { 'light-novel': 10, broadcast: 9, chronological: 9 },
+    episodes: [
       {
         id: 'ss-17',
-        arcId: 'mayoi-jiangshi',
-        installmentId: 'monogatari-second-season',
+        arcId: 'shinobu-time',
+        installmentId: 'onimonogatari',
         episodeNumber: 17,
         code: 'SS·17',
         title: 'Shinobu Time — Phần I',
@@ -864,7 +925,7 @@ export const STORY_ARCS: StoryArc[] = [
   },
   {
     id: 'nadeko-medusa',
-    installmentId: 'monogatari-second-season',
+    installmentId: 'otorimonogatari',
     sagaId: 'second-season',
     title: 'Nadeko Medusa',
     japaneseTitle: 'なでこメドゥーサ',
@@ -882,7 +943,7 @@ export const STORY_ARCS: StoryArc[] = [
       {
         id: 'ss-12',
         arcId: 'nadeko-medusa',
-        installmentId: 'monogatari-second-season',
+        installmentId: 'otorimonogatari',
         episodeNumber: 12,
         code: 'SS·12',
         title: 'Nadeko Medusa — Phần I',
@@ -903,7 +964,7 @@ export const STORY_ARCS: StoryArc[] = [
   },
   {
     id: 'hitagi-end',
-    installmentId: 'monogatari-second-season',
+    installmentId: 'koimonogatari',
     sagaId: 'second-season',
     title: 'Hitagi End',
     japaneseTitle: 'ひたぎエンド',
@@ -921,7 +982,7 @@ export const STORY_ARCS: StoryArc[] = [
       {
         id: 'ss-21',
         arcId: 'hitagi-end',
-        installmentId: 'monogatari-second-season',
+        installmentId: 'koimonogatari',
         episodeNumber: 21,
         code: 'SS·21',
         title: 'Hitagi End — Phần I',
@@ -983,10 +1044,10 @@ export const STORY_ARCS: StoryArc[] = [
     id: 'ougi-formula',
     installmentId: 'owarimonogatari-1',
     sagaId: 'final-season',
-    title: 'Ougi Formula & Sodachi Lost',
-    japaneseTitle: 'おうぎフォーミュラ / そだちロスト',
+    title: 'Ougi Formula',
+    japaneseTitle: 'おうぎフォーミュラ',
     kanjiMark: '終',
-    heroine: 'Sodachi Oikura',
+    heroine: 'Ougi Oshino',
     narrator: 'Koyomi Araragi',
     releaseYear: 2015,
     chronologyEra: 'Cuối tháng 10',
@@ -1002,9 +1063,9 @@ export const STORY_ARCS: StoryArc[] = [
         installmentId: 'owarimonogatari-1',
         episodeNumber: 1,
         code: 'OWARI·01',
-        title: 'Ougi Formula — Phần I (Tập đặc biệt 48 phút)',
+        title: 'Ougi Formula — Tập đặc biệt ~47 phút',
         japaneseTitle: 'おうぎフォーミュラ 其ノ壹',
-        durationSec: 2880,
+        durationSec: 2820,
         opStartSec: 180,
         opEndSec: 270,
         edStartSec: 2760,
@@ -1042,8 +1103,8 @@ export const STORY_ARCS: StoryArc[] = [
     id: 'ougi-dark',
     installmentId: 'owarimonogatari-2',
     sagaId: 'final-season',
-    title: 'Mayoi Hell & Ougi Dark',
-    japaneseTitle: 'まよいヘル / おうぎダーク',
+    title: 'Ougi Dark',
+    japaneseTitle: 'おうぎダーク',
     kanjiMark: '闇',
     heroine: 'Ougi Oshino',
     narrator: 'Koyomi Araragi',
@@ -1053,7 +1114,7 @@ export const STORY_ARCS: StoryArc[] = [
     coverImage: IMG_OWARI_2,
     summary:
       'Koyomi trở về từ cõi chết để đối mặt với chân tướng cuối cùng của Oshino Ougi — nút thắt kết lại toàn bộ Monogatari Final Season.',
-    orderRank: { 'light-novel': 16, broadcast: 16, chronological: 17 },
+    orderRank: { 'light-novel': 19, broadcast: 19, chronological: 20 },
     episodes: [
       {
         id: 'owari2-05',
@@ -1092,7 +1153,7 @@ export const STORY_ARCS: StoryArc[] = [
     coverImage: IMG_ZOKU,
     summary:
       'Buổi sáng sau lễ tốt nghiệp, Koyomi bước qua tấm gương phòng tắm vào một thế giới đảo ngược nơi mọi người đều mang bản ngã đối lập.',
-    orderRank: { 'light-novel': 17, broadcast: 17, chronological: 18 },
+    orderRank: { 'light-novel': 20, broadcast: 20, chronological: 21 },
     episodes: [
       {
         id: 'zoku-01',
@@ -1116,7 +1177,7 @@ export const STORY_ARCS: StoryArc[] = [
       },
     ],
   },
-  // === OFF & MONSTER SEASON (14 Episodes across 4 canonical arcs) ===
+  // === OFF & MONSTER SEASON (14 episodes plus the 6.5 special) ===
   {
     id: 'tsukihi-undo',
     installmentId: 'off-monster-season',
@@ -1132,7 +1193,7 @@ export const STORY_ARCS: StoryArc[] = [
     coverImage: IMG_OROKA,
     summary:
       'Khi Koyomi bước vào giảng đường đại học, Yotsugi Ononoki thay mặt trông chừng nhà Araragi và ứng phó rắc rối dở khóc dở cười của Tsukihi.',
-    orderRank: { 'light-novel': 18, broadcast: 18, chronological: 20 },
+    orderRank: { 'light-novel': 21, broadcast: 21, chronological: 22 },
     episodes: [
       {
         id: 'om-01',
@@ -1171,7 +1232,7 @@ export const STORY_ARCS: StoryArc[] = [
     coverImage: IMG_NADE,
     summary:
       'Quyết tâm trở thành họa sĩ manga chuyên nghiệp, Nadeko nhờ Yotsugi tách bốn nhân cách quá khứ thành thức thần — nhưng chúng đồng loạt bỏ trốn.',
-    orderRank: { 'light-novel': 19, broadcast: 19, chronological: 21 },
+    orderRank: { 'light-novel': 22, broadcast: 22, chronological: 23 },
     episodes: [
       {
         id: 'om-02',
@@ -1290,7 +1351,7 @@ export const STORY_ARCS: StoryArc[] = [
     coverImage: IMG_WAZA,
     summary:
       'Câu chuyện cổ tích tàn khốc về Công chúa Fair có sắc đẹp làm tan nát vương quốc, trước khi gặp ma cà rồng Deathtopia Virtuoso Suicide-Master.',
-    orderRank: { 'light-novel': 20, broadcast: 20, chronological: 0 },
+    orderRank: { 'light-novel': 23.5, broadcast: 23.5, chronological: 0 },
     episodes: [
       {
         id: 'om-07',
@@ -1349,7 +1410,7 @@ export const STORY_ARCS: StoryArc[] = [
     coverImage: IMG_SHINOBU_MON,
     summary:
       'Hàng loạt nữ sinh trung học bị hút cạn sinh khí một cách kỳ lạ, kéo Koyomi — nay là sinh viên đại học — vào cuộc điều tra về "Deathtopia" và quá khứ của Kiss-Shot.',
-    orderRank: { 'light-novel': 21, broadcast: 21, chronological: 22 },
+    orderRank: { 'light-novel': 24, broadcast: 24, chronological: 24 },
     episodes: [
       {
         id: 'om-09',
@@ -1475,6 +1536,382 @@ export const STORY_ARCS: StoryArc[] = [
   },
 ];
 
+type AddedArcSpec = Omit<
+  StoryArc,
+  'episodes' | 'releaseYear' | 'chronologyEra' | 'themeColor' | 'summary' | 'narrator'
+> &
+  Partial<Pick<StoryArc, 'releaseYear' | 'chronologyEra' | 'themeColor' | 'summary' | 'narrator'>>;
+
+function createAddedArc(spec: AddedArcSpec): StoryArc {
+  const defaultYear =
+    spec.sagaId === 'off-monster-season' ? 2024 : spec.sagaId === 'final-season' ? 2016 : 2013;
+  return {
+    ...spec,
+    releaseYear: spec.releaseYear ?? defaultYear,
+    chronologyEra: spec.chronologyEra ?? 'Monogatari series',
+    themeColor: spec.themeColor ?? '#F5F5F0',
+    summary: spec.summary ?? `${spec.title} — một câu chuyện trong Monogatari Series.`,
+    narrator: spec.narrator ?? 'Koyomi Araragi',
+    episodes: [],
+  };
+}
+
+const KOYOMI_SHORT_ARCS = [
+  { slug: 'stone', title: 'Koyomi Stone', japaneseTitle: 'こよみストーン', heroine: 'Ougi Oshino' },
+  { slug: 'flower', title: 'Koyomi Flower', japaneseTitle: 'こよみフラワー', heroine: 'Suruga Kanbaru' },
+  { slug: 'sand', title: 'Koyomi Sand', japaneseTitle: 'こよみサンド', heroine: 'Mayoi Hachikuji' },
+  { slug: 'water', title: 'Koyomi Water', japaneseTitle: 'こよみウォーター', heroine: 'Tsubasa Hanekawa' },
+  { slug: 'wind', title: 'Koyomi Wind', japaneseTitle: 'こよみウィンド', heroine: 'Karen Araragi' },
+  { slug: 'tree', title: 'Koyomi Tree', japaneseTitle: 'こよみツリー', heroine: 'Tsukihi Araragi' },
+  { slug: 'tea', title: 'Koyomi Tea', japaneseTitle: 'こよみティー', heroine: 'Shinobu Oshino' },
+  { slug: 'mountain', title: 'Koyomi Mountain', japaneseTitle: 'こよみマウンテン', heroine: 'Yotsugi Ononoki' },
+  { slug: 'torus', title: 'Koyomi Torus', japaneseTitle: 'こよみトーラス', heroine: 'Hitagi Senjougahara' },
+  { slug: 'seed', title: 'Koyomi Seed', japaneseTitle: 'こよみシード', heroine: 'Nadeko Sengoku' },
+  { slug: 'nothing', title: 'Koyomi Nothing', japaneseTitle: 'こよみナッシング', heroine: 'Ougi Oshino' },
+  { slug: 'dead', title: 'Koyomi Dead', japaneseTitle: 'こよみデッド', heroine: 'Ougi Oshino' },
+] satisfies Array<{ slug: string; title: string; japaneseTitle: string; heroine: HeroineName }>;
+
+const ADDED_STORY_ARCS: StoryArc[] = [
+  createAddedArc({
+    id: 'tsukihi-phoenix',
+    installmentId: 'nisemonogatari',
+    sagaId: 'first-season',
+    title: 'Tsukihi Phoenix',
+    japaneseTitle: 'つきひフェニックス',
+    kanjiMark: '鳳',
+    heroine: 'Tsukihi Araragi',
+    releaseYear: 2012,
+    chronologyEra: 'Nghỉ Hè · Đầu tháng 8',
+    coverImage: IMG_NISE_2,
+    orderRank: { 'light-novel': 7.5, broadcast: 6.5, chronological: 8.5 },
+    summary: 'Tsukihi đối mặt với sự thật về thân phận bất tử của mình.',
+  }),
+  createAddedArc({
+    id: 'second-season-recap-1',
+    installmentId: 'bakemonogatari',
+    sagaId: 'second-season',
+    title: 'Tập tóm tắt I',
+    japaneseTitle: '総集編 I',
+    kanjiMark: '総',
+    heroine: 'Ougi Oshino',
+    releaseYear: 2013,
+    coverImage: IMG_BAKE,
+    orderRank: { 'light-novel': 9.5, broadcast: 8.5, chronological: 11.5 },
+    summary: 'Tập tổng hợp lại các sự kiện chính của Bakemonogatari và Nisemonogatari.',
+  }),
+  createAddedArc({
+    id: 'second-season-recap-2',
+    installmentId: 'nekomonogatari-white',
+    sagaId: 'second-season',
+    title: 'Tập tóm tắt II',
+    japaneseTitle: '総集編 II',
+    kanjiMark: '総',
+    heroine: 'Ougi Oshino',
+    releaseYear: 2013,
+    coverImage: IMG_TSUBASA_TIGER,
+    orderRank: { 'light-novel': 10.5, broadcast: 9.5, chronological: 11.75 },
+    summary: 'Tập tổng hợp Nekomonogatari: Kuro và arc Tsubasa Tiger.',
+  }),
+  createAddedArc({
+    id: 'second-season-recap-3',
+    installmentId: 'otorimonogatari',
+    sagaId: 'second-season',
+    title: 'Tập tóm tắt III',
+    japaneseTitle: '総集編 III',
+    kanjiMark: '総',
+    heroine: 'Ougi Oshino',
+    releaseYear: 2013,
+    coverImage: IMG_NADEKO_MEDUSA,
+    orderRank: { 'light-novel': 12.5, broadcast: 10.5, chronological: 14.5 },
+    summary: 'Tập tổng hợp Mayoi Jiangshi và Nadeko Medusa.',
+  }),
+  createAddedArc({
+    id: 'sodachi-riddle',
+    installmentId: 'owarimonogatari-1',
+    sagaId: 'final-season',
+    title: 'Sodachi Riddle',
+    japaneseTitle: 'そだちリドル',
+    kanjiMark: '育',
+    heroine: 'Sodachi Oikura',
+    releaseYear: 2015,
+    chronologyEra: 'Tháng 10 · Owarimonogatari',
+    coverImage: IMG_OWARI_1,
+    orderRank: { 'light-novel': 15, broadcast: 15, chronological: 12 },
+    summary: 'Koyomi tìm lời giải cho bí ẩn quanh người bạn học cũ Sodachi Oikura.',
+  }),
+  createAddedArc({
+    id: 'sodachi-lost',
+    installmentId: 'owarimonogatari-1',
+    sagaId: 'final-season',
+    title: 'Sodachi Lost',
+    japaneseTitle: 'そだちロスト',
+    kanjiMark: '育',
+    heroine: 'Sodachi Oikura',
+    releaseYear: 2015,
+    chronologyEra: 'Tháng 10 · Owarimonogatari',
+    coverImage: IMG_OWARI_1,
+    orderRank: { 'light-novel': 15, broadcast: 15, chronological: 12 },
+    summary: 'Sodachi biến mất, để lại một bức thư và những câu hỏi về gia đình cô.',
+  }),
+  createAddedArc({
+    id: 'shinobu-mail',
+    installmentId: 'owarimonogatari-1',
+    sagaId: 'final-season',
+    title: 'Shinobu Mail',
+    japaneseTitle: 'しのぶメイル',
+    kanjiMark: '忍',
+    heroine: 'Shinobu Oshino',
+    releaseYear: 2015,
+    chronologyEra: 'Tháng 11 · Owarimonogatari',
+    coverImage: IMG_OWARI_1,
+    orderRank: { 'light-novel': 15, broadcast: 15, chronological: 12 },
+    summary: 'Koyomi và Shinobu đối diện với một oddity bí ẩn mang liên hệ đến quá khứ.',
+  }),
+  ...KOYOMI_SHORT_ARCS.map((shortArc, index) =>
+    createAddedArc({
+      id: `koyomi-${shortArc.slug}`,
+      installmentId: 'koyomimonogatari',
+      sagaId: 'final-season',
+      title: shortArc.title,
+      japaneseTitle: shortArc.japaneseTitle,
+      kanjiMark: '暦',
+      heroine: shortArc.heroine,
+      releaseYear: 2016,
+      chronologyEra: `Koyomimonogatari · Tập ${index + 1}`,
+      coverImage: IMG_OWARI_1,
+      orderRank: { 'light-novel': 16, broadcast: 16, chronological: 17 },
+      summary: `Câu chuyện ngắn thứ ${index + 1} trong Koyomimonogatari.`,
+    })
+  ),
+  createAddedArc({
+    id: 'mayoi-hell',
+    installmentId: 'owarimonogatari-2',
+    sagaId: 'final-season',
+    title: 'Mayoi Hell',
+    japaneseTitle: 'まよいヘル',
+    kanjiMark: '冥',
+    heroine: 'Mayoi Hachikuji',
+    releaseYear: 2017,
+    chronologyEra: 'Tháng 3 · Owarimonogatari',
+    coverImage: IMG_OWARI_2,
+    orderRank: { 'light-novel': 17, broadcast: 17, chronological: 18 },
+    summary: 'Koyomi đi qua cõi chết và gặp lại Mayoi Hachikuji.',
+  }),
+  createAddedArc({
+    id: 'hitagi-rendezvous',
+    installmentId: 'owarimonogatari-2',
+    sagaId: 'final-season',
+    title: 'Hitagi Rendezvous',
+    japaneseTitle: 'ひたぎランデブー',
+    kanjiMark: '恋',
+    heroine: 'Hitagi Senjougahara',
+    releaseYear: 2017,
+    chronologyEra: 'Tháng 3 · Owarimonogatari',
+    coverImage: IMG_OWARI_2,
+    orderRank: { 'light-novel': 18, broadcast: 18, chronological: 19 },
+    summary: 'Koyomi và Hitagi dành thời gian bên nhau trước kỳ thi tốt nghiệp.',
+  }),
+  createAddedArc({
+    id: 'cruel-fairy-tale-princess-fair',
+    installmentId: 'off-monster-season',
+    sagaId: 'off-monster-season',
+    title: 'Cruel Fairy Tale: Princess Fair',
+    japaneseTitle: '残酷童話 プリンセス・フェア',
+    kanjiMark: '業',
+    heroine: 'Shinobu Oshino',
+    releaseYear: 2024,
+    chronologyEra: '600 năm trước · Wazamonogatari',
+    coverImage: IMG_WAZA,
+    orderRank: { 'light-novel': 23, broadcast: 23, chronological: -0.5 },
+    summary: 'Câu chuyện cổ tích tàn khốc về Công chúa Fair, tiền thân của Kiss-Shot.',
+  }),
+];
+
+interface EpisodeScheduleRange {
+  arcId: string;
+  idPrefix: string;
+  codePrefix: string;
+  start?: number;
+  end?: number;
+  episodeNumbers?: number[];
+  titles?: Record<number, string>;
+}
+
+const EPISODE_SCHEDULE: EpisodeScheduleRange[] = [
+  { arcId: 'hitagi-crab', idPrefix: 'bake', codePrefix: 'BAKE', start: 1, end: 2 },
+  { arcId: 'mayoi-snail', idPrefix: 'bake', codePrefix: 'BAKE', start: 3, end: 5 },
+  { arcId: 'suruga-monkey', idPrefix: 'bake', codePrefix: 'BAKE', start: 6, end: 8 },
+  { arcId: 'nadeko-snake', idPrefix: 'bake', codePrefix: 'BAKE', start: 9, end: 10 },
+  {
+    arcId: 'tsubasa-cat',
+    idPrefix: 'bake',
+    codePrefix: 'BAKE',
+    start: 11,
+    end: 15,
+    titles: {
+      13: 'Tsubasa Cat — Tập 13 (ONA)',
+      14: 'Tsubasa Cat — Tập 14 (ONA)',
+      15: 'Tsubasa Cat — Tập 15 (ONA)',
+    },
+  },
+  { arcId: 'koyomi-vamp', idPrefix: 'kizu', codePrefix: 'KIZU', start: 1, end: 3 },
+  { arcId: 'karen-bee', idPrefix: 'nise', codePrefix: 'NISE', start: 1, end: 7 },
+  { arcId: 'tsukihi-phoenix', idPrefix: 'nise', codePrefix: 'NISE', start: 8, end: 11 },
+  { arcId: 'tsubasa-family', idPrefix: 'nekob', codePrefix: 'NEKO·B', start: 1, end: 4 },
+  { arcId: 'tsubasa-tiger', idPrefix: 'ss', codePrefix: 'SS', start: 1, end: 5 },
+  // Recap specials are filed under the installment they primarily summarize.
+  {
+    arcId: 'second-season-recap-1',
+    idPrefix: 'ss',
+    codePrefix: 'SS',
+    start: 6,
+    end: 6,
+    titles: { 6: 'Tập tóm tắt I — Bakemonogatari & Nisemonogatari' },
+  },
+  { arcId: 'mayoi-jiangshi', idPrefix: 'ss', codePrefix: 'SS', start: 7, end: 10 },
+  {
+    arcId: 'second-season-recap-2',
+    idPrefix: 'ss',
+    codePrefix: 'SS',
+    start: 11,
+    end: 11,
+    titles: { 11: 'Tập tóm tắt II — Nekomonogatari: Kuro & Tsubasa Tiger' },
+  },
+  { arcId: 'nadeko-medusa', idPrefix: 'ss', codePrefix: 'SS', start: 12, end: 15 },
+  {
+    arcId: 'second-season-recap-3',
+    idPrefix: 'ss',
+    codePrefix: 'SS',
+    start: 16,
+    end: 16,
+    titles: { 16: 'Tập tóm tắt III — Mayoi Jiangshi & Nadeko Medusa' },
+  },
+  { arcId: 'shinobu-time', idPrefix: 'ss', codePrefix: 'SS', start: 17, end: 20 },
+  { arcId: 'hitagi-end', idPrefix: 'ss', codePrefix: 'SS', start: 21, end: 26 },
+  { arcId: 'suruga-devil', idPrefix: 'hana', codePrefix: 'HANA', start: 1, end: 5 },
+  { arcId: 'yotsugi-doll', idPrefix: 'tsuki', codePrefix: 'TSUKI', start: 1, end: 4 },
+  { arcId: 'ougi-formula', idPrefix: 'owari1', codePrefix: 'OWARI', start: 1, end: 1 },
+  { arcId: 'sodachi-riddle', idPrefix: 'owari1', codePrefix: 'OWARI', start: 2, end: 3 },
+  { arcId: 'sodachi-lost', idPrefix: 'owari1', codePrefix: 'OWARI', start: 4, end: 6 },
+  { arcId: 'shinobu-mail', idPrefix: 'owari1', codePrefix: 'OWARI', start: 7, end: 12 },
+  {
+    arcId: 'koyomi-stone',
+    idPrefix: 'koyomi',
+    codePrefix: 'KOYOMI',
+    start: 1,
+    end: 1,
+  },
+  { arcId: 'koyomi-flower', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 2, end: 2 },
+  { arcId: 'koyomi-sand', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 3, end: 3 },
+  { arcId: 'koyomi-water', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 4, end: 4 },
+  { arcId: 'koyomi-wind', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 5, end: 5 },
+  { arcId: 'koyomi-tree', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 6, end: 6 },
+  { arcId: 'koyomi-tea', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 7, end: 7 },
+  { arcId: 'koyomi-mountain', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 8, end: 8 },
+  { arcId: 'koyomi-torus', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 9, end: 9 },
+  { arcId: 'koyomi-seed', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 10, end: 10 },
+  { arcId: 'koyomi-nothing', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 11, end: 11 },
+  { arcId: 'koyomi-dead', idPrefix: 'koyomi', codePrefix: 'KOYOMI', start: 12, end: 12 },
+  { arcId: 'mayoi-hell', idPrefix: 'owari2', codePrefix: 'OWARI·II', start: 1, end: 2 },
+  {
+    arcId: 'hitagi-rendezvous',
+    idPrefix: 'owari2',
+    codePrefix: 'OWARI·II',
+    start: 3,
+    end: 4,
+  },
+  { arcId: 'ougi-dark', idPrefix: 'owari2', codePrefix: 'OWARI·II', start: 5, end: 7 },
+  { arcId: 'koyomi-reverse', idPrefix: 'zoku', codePrefix: 'ZOKU', start: 1, end: 6 },
+  { arcId: 'tsukihi-undo', idPrefix: 'om', codePrefix: 'OFF', start: 1, end: 1 },
+  { arcId: 'nadeko-draw', idPrefix: 'om', codePrefix: 'OFF', start: 2, end: 6 },
+  {
+    arcId: 'cruel-fairy-tale-princess-fair',
+    idPrefix: 'om',
+    codePrefix: 'OFF',
+    episodeNumbers: [6.5],
+    titles: { 6.5: 'Cruel Fairy Tale: Princess Fair — Tập đặc biệt' },
+  },
+  { arcId: 'acerola-bon-appetit', idPrefix: 'om', codePrefix: 'OFF', start: 7, end: 8 },
+  { arcId: 'shinobu-mustard', idPrefix: 'om', codePrefix: 'OFF', start: 9, end: 14 },
+];
+
+function formatEpisodeNumber(episodeNumber: number): string {
+  return Number.isInteger(episodeNumber)
+    ? String(episodeNumber).padStart(2, '0')
+    : episodeNumber.toFixed(1).padStart(4, '0');
+}
+
+function getEpisodeIdNumber(episodeNumber: number): string {
+  if (Number.isInteger(episodeNumber)) return formatEpisodeNumber(episodeNumber);
+  const wholePart = Math.floor(episodeNumber).toString().padStart(2, '0');
+  const decimalPart = String(Math.round((episodeNumber % 1) * 10));
+  return `${wholePart}-${decimalPart}`;
+}
+
+function buildCompleteStoryArcs(): StoryArc[] {
+  const sourceArcs = [...STORY_ARCS_WITH_STREAMS, ...ADDED_STORY_ARCS];
+  const arcsById = new Map(sourceArcs.map((arc) => [arc.id, arc]));
+  const existingEpisodes = new Map(
+    sourceArcs.flatMap((arc) => arc.episodes.map((episode) => [episode.id, episode] as const))
+  );
+  const episodesByArc = new Map(sourceArcs.map((arc) => [arc.id, [] as Episode[]]));
+  const seenEpisodeIds = new Set<string>();
+
+  for (const range of EPISODE_SCHEDULE) {
+    const arc = arcsById.get(range.arcId);
+    if (!arc) throw new Error(`Unknown story arc "${range.arcId}" in episode schedule.`);
+    const episodeNumbers =
+      range.episodeNumbers ??
+      Array.from({ length: (range.end ?? 0) - (range.start ?? 0) + 1 }, (_, index) => (range.start ?? 0) + index);
+
+    for (const episodeNumber of episodeNumbers) {
+      const episodeId = `${range.idPrefix}-${getEpisodeIdNumber(episodeNumber)}`;
+      if (seenEpisodeIds.has(episodeId)) {
+        throw new Error(`Duplicate episode "${episodeId}" in episode schedule.`);
+      }
+      seenEpisodeIds.add(episodeId);
+
+      const existing = existingEpisodes.get(episodeId);
+      const episode: Episode = existing
+        ? {
+            ...existing,
+            arcId: arc.id,
+            installmentId: arc.installmentId,
+            episodeNumber,
+          }
+        : {
+            id: episodeId,
+            arcId: arc.id,
+            installmentId: arc.installmentId,
+            episodeNumber,
+            code: `${range.codePrefix}·${formatEpisodeNumber(episodeNumber)}`,
+            title:
+              range.titles?.[episodeNumber] ??
+              `${arc.title} — Tập ${formatEpisodeNumber(episodeNumber)}`,
+            japaneseTitle: arc.japaneseTitle,
+            durationSec: 0,
+            opStartSec: 0,
+            opEndSec: 0,
+            edStartSec: 0,
+            edEndSec: 0,
+            narrator: arc.narrator,
+            heroine: arc.heroine,
+            synopsis: 'Chưa có link phát. Thêm URL video hoặc HLS trong trang quản trị.',
+            r2Subtitles: [],
+            thumbnailUrl: arc.coverImage,
+          };
+      episodesByArc.get(arc.id)!.push(episode);
+    }
+  }
+
+  return sourceArcs.map((arc) => ({
+    ...arc,
+    episodes: (episodesByArc.get(arc.id) ?? []).sort((a, b) => a.episodeNumber - b.episodeNumber),
+  }));
+}
+
+export const STORY_ARCS: StoryArc[] = buildCompleteStoryArcs();
+
 export const HEROINES: HeroineName[] = [
   'Hitagi Senjougahara',
   'Mayoi Hachikuji',
@@ -1482,6 +1919,8 @@ export const HEROINES: HeroineName[] = [
   'Nadeko Sengoku',
   'Tsubasa Hanekawa',
   'Shinobu Oshino',
+  'Karen Araragi',
+  'Tsukihi Araragi',
   'Karen & Tsukihi Araragi',
   'Yotsugi Ononoki',
   'Ougi Oshino',

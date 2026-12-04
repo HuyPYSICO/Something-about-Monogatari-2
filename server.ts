@@ -10,10 +10,12 @@ import {
   SAGAS,
   STORY_ARCS,
   WATCH_ORDERS,
+  type Episode,
   type HeroineName,
+  type StoryArc,
   type WatchOrderId,
 } from './src/data/monogatari-catalog';
-import { findEpisodeById } from './src/lib/watch-order';
+import { hasEpisodeStream } from './src/lib/watch-order';
 import {
   abortMultipartUpload,
   completeMultipartUpload,
@@ -30,8 +32,10 @@ import {
 import {
   loadStore,
   saveStore,
+  deletePersistedEpisode,
   upsertArcOverride,
   upsertEpisodeOverride,
+  upsertCustomEpisode,
   upsertWatchProgress,
 } from './src/lib/store';
 
@@ -114,6 +118,36 @@ function requireAdminAuth(req: Request, res: Response, next: NextFunction): void
     return;
   }
   next();
+}
+
+function getMergedCatalog(store = loadStore()) {
+  const deleted = new Set(store.deletedEpisodeIds ?? []);
+  const arcs = STORY_ARCS.map((arc) => {
+    const customEpisodes = Object.values(store.customEpisodes ?? {}).filter(
+      (episode) => episode.arcId === arc.id
+    );
+    return {
+      ...arc,
+      episodes: [
+        ...arc.episodes.filter((episode) => !deleted.has(episode.id)),
+        ...customEpisodes.filter((episode) => !deleted.has(episode.id)),
+      ],
+    };
+  });
+
+  return { arcs, customEpisodes: store.customEpisodes ?? {}, deletedEpisodeIds: deleted };
+}
+
+function findMergedEpisode(
+  episodeId: string,
+  store = loadStore()
+): { arc: StoryArc; episode: Episode } | null {
+  const merged = getMergedCatalog(store);
+  for (const arc of merged.arcs) {
+    const episode = arc.episodes.find((entry) => entry.id === episodeId);
+    if (episode) return { arc, episode };
+  }
+  return null;
 }
 
 function listWorkspaceImageAssets(): string[] {
@@ -217,7 +251,8 @@ async function startServer() {
   // Catalog endpoint with persisted R2 key, image, and episode info overrides
   app.get('/api/catalog', (_req, res) => {
     const store = loadStore();
-    const arcsWithOverrides = STORY_ARCS.map((arc) => {
+    const { arcs } = getMergedCatalog(store);
+    const arcsWithOverrides = arcs.map((arc) => {
       const arcOv = store.arcOverrides?.[arc.id];
       return {
         ...arc,
@@ -259,15 +294,27 @@ async function startServer() {
   // Stream resolution endpoint (Cloudflare R2 Signed/Public/Direct URL or Local Demo Stream)
   app.get('/api/stream/:episodeId', async (req, res) => {
     const { episodeId } = req.params;
-    const match = findEpisodeById(episodeId);
+    const store = loadStore();
+    const match = findMergedEpisode(episodeId, store);
     if (!match) {
       res.status(404).json({ error: 'Không tìm thấy tập phim yêu cầu.' });
       return;
     }
 
+    const override = store.episodeOverrides[episodeId];
+    if (
+      !hasEpisodeStream({
+        r2VideoKey: override?.r2VideoKey ?? match.episode.r2VideoKey,
+        r2HlsKey: override?.r2HlsKey ?? match.episode.r2HlsKey,
+      })
+    ) {
+      res.status(409).json({
+        error: 'Tập này chưa có link video. Hãy thêm link MP4 hoặc HLS trong trang quản trị.',
+      });
+      return;
+    }
+
     try {
-      const store = loadStore();
-      const override = store.episodeOverrides[episodeId];
       const payload = await resolveEpisodeStream(match.episode, override);
       res.json(payload);
     } catch (err) {
@@ -280,7 +327,8 @@ async function startServer() {
   // Demo subtitle endpoint (.ass)
   app.get('/api/demo-media/subtitles/:episodeId/:lang', (req, res) => {
     const { episodeId, lang } = req.params;
-    const match = findEpisodeById(episodeId);
+    const store = loadStore();
+    const match = findMergedEpisode(episodeId, store);
     if (!match) {
       res.status(404).send('Episode not found');
       return;
@@ -290,7 +338,6 @@ async function startServer() {
       return;
     }
 
-    const store = loadStore();
     const ov = store.episodeOverrides[episodeId];
     const content = buildDemoSubtitleContent(
       episodeId,
@@ -316,7 +363,7 @@ async function startServer() {
       watchOrder?: WatchOrderId;
     };
 
-    if (!episodeId || !findEpisodeById(episodeId)) {
+    if (!episodeId || !findMergedEpisode(episodeId)) {
       res.status(400).json({ error: 'Mã tập phim không hợp lệ.' });
       return;
     }
@@ -550,10 +597,104 @@ async function startServer() {
     }
   });
 
+  // Add and remove episodes from the catalog.
+  app.post('/api/admin/episodes', requireAdminAuth, (req, res) => {
+    const body = req.body as {
+      id?: string;
+      arcId?: string;
+      episodeNumber?: number;
+      code?: string;
+      title?: string;
+      japaneseTitle?: string;
+      heroine?: HeroineName;
+      narrator?: string;
+      synopsis?: string;
+      durationSec?: number;
+      r2VideoKey?: string;
+      r2HlsKey?: string;
+    };
+
+    if (!body.arcId || !body.title?.trim()) {
+      res.status(400).json({ error: 'Cần chọn Story Arc và nhập tên tập.' });
+      return;
+    }
+    const arc = STORY_ARCS.find((entry) => entry.id === body.arcId);
+    if (!arc) {
+      res.status(404).json({ error: 'Không tìm thấy Story Arc.' });
+      return;
+    }
+    const episodeNumber =
+      typeof body.episodeNumber === 'number' && Number.isFinite(body.episodeNumber)
+        ? body.episodeNumber
+        : arc.episodes.length + 1;
+    const slug =
+      body.id?.trim() ||
+      `custom-${arc.id}-${String(episodeNumber).replace('.', '-')}-${crypto
+        .randomBytes(3)
+        .toString('hex')}`;
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(slug)) {
+      res.status(400).json({ error: 'ID tập chỉ được dùng chữ, số, dấu gạch ngang hoặc gạch dưới.' });
+      return;
+    }
+    if (findMergedEpisode(slug)) {
+      res.status(409).json({ error: 'ID tập này đã tồn tại.' });
+      return;
+    }
+
+    try {
+      const r2VideoKey = body.r2VideoKey?.trim()
+        ? sanitizeR2Key(body.r2VideoKey)
+        : undefined;
+      const r2HlsKey = body.r2HlsKey?.trim()
+        ? sanitizeR2Key(body.r2HlsKey)
+        : undefined;
+      const episode: Episode = {
+        id: slug,
+        arcId: arc.id,
+        installmentId: arc.installmentId,
+        episodeNumber,
+        code: body.code?.trim().slice(0, 24) || `${arc.id.toUpperCase()}·${episodeNumber}`,
+        title: body.title.trim().slice(0, 140),
+        japaneseTitle: body.japaneseTitle?.trim().slice(0, 140) || arc.japaneseTitle,
+        durationSec:
+          typeof body.durationSec === 'number' && Number.isFinite(body.durationSec)
+            ? Math.max(0, Math.round(body.durationSec))
+            : 1440,
+        opStartSec: 0,
+        opEndSec: 90,
+        edStartSec: 1350,
+        edEndSec: 1440,
+        narrator: body.narrator?.trim().slice(0, 80) || arc.narrator,
+        heroine:
+          body.heroine && HEROINES.includes(body.heroine) ? body.heroine : arc.heroine,
+        synopsis: body.synopsis?.trim().slice(0, 1000) || 'Chưa có mô tả cho tập này.',
+        r2VideoKey,
+        r2HlsKey,
+        r2Subtitles: [],
+      };
+      upsertCustomEpisode(episode);
+      res.status(201).json({ ok: true, episode });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Không thể thêm tập phim.',
+      });
+    }
+  });
+
+  app.delete('/api/admin/episodes/:episodeId', requireAdminAuth, (req, res) => {
+    const { episodeId } = req.params;
+    if (!findMergedEpisode(episodeId)) {
+      res.status(404).json({ error: 'Không tìm thấy tập phim.' });
+      return;
+    }
+    deletePersistedEpisode(episodeId);
+    res.json({ ok: true, episodeId });
+  });
+
   // Update R2 links, images, and episode metadata
   app.post('/api/admin/episodes/:episodeId/mapping', requireAdminAuth, (req, res) => {
     const { episodeId } = req.params;
-    const match = findEpisodeById(episodeId);
+    const match = findMergedEpisode(episodeId);
     if (!match) {
       res.status(404).json({ error: 'Không tìm thấy tập phim.' });
       return;
