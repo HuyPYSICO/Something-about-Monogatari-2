@@ -99,7 +99,6 @@ export function AdminStudio({
   const [hlsKey, setHlsKey] = useState('');
   const [subLang, setSubLang] = useState<'vi' | 'en' | 'ja'>('vi');
   const [subKey, setSubKey] = useState('');
-  const [subFormat, setSubFormat] = useState<'ass' | 'vtt'>('ass');
 
   // Tab 2: Images & Cover
   const [thumbnailUrl, setThumbnailUrl] = useState('');
@@ -145,8 +144,7 @@ export function AdminStudio({
     setVideoKey(ep.r2VideoKey);
     setHlsKey(ep.r2HlsKey);
     const matchingSub = ep.r2Subtitles.find((s) => s.lang === subLang);
-    setSubKey(matchingSub?.r2Key ?? `monogatari/subs/${ep.id}.${subLang}.${subFormat}`);
-    if (matchingSub?.format) setSubFormat(matchingSub.format);
+    setSubKey(matchingSub?.r2Key ?? `monogatari/subs/${ep.id}.${subLang}.ass`);
     setUploadPrefix(ep.r2HlsKey.startsWith('http') ? `monogatari/${arc.id}/${ep.id}` : ep.r2HlsKey.replace(/\/[^/]+$/, ''));
 
     setThumbnailUrl(ep.thumbnailUrl || '');
@@ -230,7 +228,6 @@ export function AdminStudio({
           r2HlsKey: hlsKey.trim(),
           subtitleLang: subLang,
           subtitleKey: subKey.trim(),
-          subtitleFormat: subFormat,
           thumbnailUrl: thumbnailUrl.trim(),
           arcCoverImage: arcCoverImage.trim(),
           code: epCode.trim(),
@@ -457,9 +454,8 @@ export function AdminStudio({
 
         if (relativeName.endsWith('.m3u8')) setHlsKey(targetKey);
         if (relativeName.endsWith('.mp4')) setVideoKey(targetKey);
-        if (relativeName.endsWith('.ass') || relativeName.endsWith('.vtt')) {
+        if (relativeName.toLowerCase().endsWith('.ass')) {
           setSubKey(targetKey);
-          setSubFormat(relativeName.endsWith('.ass') ? 'ass' : 'vtt');
         }
       }
 
@@ -800,21 +796,7 @@ export function AdminStudio({
                           <option value="ja">日本語</option>
                         </select>
                       </div>
-                      <div className="sm:col-span-3">
-                        <label htmlFor="map-sub-format" className="block text-xs font-mono text-[#F5F5F0]/65 mb-1.5">
-                          {a.subFmt}
-                        </label>
-                        <select
-                          id="map-sub-format"
-                          value={subFormat}
-                          onChange={(e) => setSubFormat(e.target.value as 'ass' | 'vtt')}
-                          className="w-full px-3 py-2.5 rounded-md bg-[#0A0A0A] border border-[#F5F5F0]/20 font-mono text-xs text-[#F5F5F0] cursor-pointer"
-                        >
-                          <option value="ass">.ass</option>
-                          <option value="vtt">.vtt</option>
-                        </select>
-                      </div>
-                      <div className="sm:col-span-5">
+                      <div className="sm:col-span-8">
                         <label htmlFor="map-sub-key" className="block text-xs font-mono text-[#F5F5F0]/65 mb-1.5">
                           {a.subKey}
                         </label>
@@ -1133,7 +1115,7 @@ export function AdminStudio({
                 <input
                   type="file"
                   multiple
-                  accept=".mp4,.m3u8,.ts,.vtt,.ass"
+                  accept=".mp4,.m3u8,.ts,.ass"
                   onChange={(e) => setSelectedFiles(Array.from(e.target.files ?? []))}
                   className="sr-only"
                 />

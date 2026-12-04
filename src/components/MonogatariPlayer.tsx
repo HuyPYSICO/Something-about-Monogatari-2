@@ -42,7 +42,7 @@ import {
   getNextEpisode,
   getOrderedEpisodes,
   getPreviousEpisode,
-  parseVttOrAss,
+  parseAssSubtitles,
   type SubtitleCue,
 } from '../lib/watch-order';
 import {
@@ -124,7 +124,6 @@ export function MonogatariPlayer({
   const [subLang, setSubLang] = useState<'vi' | 'en' | 'ja' | 'off'>(lang === 'en' ? 'en' : 'vi');
   const [subCues, setSubCues] = useState<SubtitleCue[]>([]);
   const [assActive, setAssActive] = useState(false);
-  const [subFontSize, setSubFontSize] = useState<number>(22);
   const [subOffsetMs, setSubOffsetMs] = useState<number>(0);
   const [showSubPanel, setShowSubPanel] = useState(false);
 
@@ -260,6 +259,8 @@ export function MonogatariPlayer({
     }
 
     if (transportMode === 'hls' && streamData.hlsUrl && Hls.isSupported()) {
+      video.removeAttribute('src');
+      video.load();
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,
@@ -286,6 +287,7 @@ export function MonogatariPlayer({
       video.src = streamData.hlsUrl;
     } else if (streamData.mp4Url) {
       video.src = streamData.mp4Url;
+      video.load();
     }
   }, [streamData, transportMode]);
 
@@ -317,7 +319,7 @@ export function MonogatariPlayer({
     ).catch(() => undefined);
   }, []);
 
-  // Load subtitles: JASSUB (libass WASM/WebGL) for .ass tracks, DOM overlay for .vtt tracks
+  // Load ASS subtitles with JASSUB, falling back to the basic DOM renderer when needed.
   useEffect(() => {
     let cancelled = false;
 
@@ -336,16 +338,13 @@ export function MonogatariPlayer({
         return;
       }
 
-      const isAssTrack =
-        track.format === 'ass' || track.url.toLowerCase().includes('.ass');
-
       try {
         const res = await fetch(track.url);
         if (!res.ok) throw new Error('Subtitle fetch failed');
         const text = await res.text();
         if (cancelled) return;
 
-        if (isAssTrack && videoRef.current && typeof OffscreenCanvas !== 'undefined') {
+        if (videoRef.current && typeof OffscreenCanvas !== 'undefined') {
           try {
             const instance = new JASSUB({
               video: videoRef.current,
@@ -387,8 +386,7 @@ export function MonogatariPlayer({
           }
         }
 
-        // VTT or fallback DOM subtitle renderer
-        setSubCues(parseVttOrAss(text, isAssTrack ? 'ass' : 'vtt'));
+        setSubCues(parseAssSubtitles(text));
       } catch {
         if (!cancelled) {
           setAssActive(false);
@@ -614,6 +612,23 @@ export function MonogatariPlayer({
                 setIsPlaying(false);
                 setControlsVisible(true);
               }}
+              onError={(e) => {
+                if (transportMode === 'hls' && streamData?.mp4Url) {
+                  setStreamError(null);
+                  setTransportMode('mp4');
+                  return;
+                }
+                const errorCode = e.currentTarget.error?.code;
+                setStreamError(
+                  errorCode === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
+                    ? lang === 'en'
+                      ? 'The video could not be loaded. Check its URL, codec, and R2 CORS settings.'
+                      : 'Không tải được video. Hãy kiểm tra link, codec và cấu hình CORS của R2.'
+                    : lang === 'en'
+                      ? 'The video could not be played. Check the media link and try again.'
+                      : 'Không phát được video. Hãy kiểm tra link video rồi thử lại.'
+                );
+              }}
               onEnded={() => {
                 setIsPlaying(false);
                 setControlsVisible(true);
@@ -655,17 +670,22 @@ export function MonogatariPlayer({
             {streamError && (
               <div className="absolute inset-0 z-30 bg-black/92 flex flex-col items-center justify-center p-6 text-center">
                 <p className="text-sm text-white mb-3">{streamError}</p>
-                <button
-                  type="button"
-                  onClick={() => setTransportMode((m) => (m === 'hls' ? 'mp4' : 'hls'))}
-                  className="px-4 py-2 rounded-md bg-white text-black text-xs font-semibold cursor-pointer hover:bg-neutral-200 hover:-translate-y-0.5 transition-all duration-200"
-                >
-                  {t.player.switchToMp4}
-                </button>
+                {transportMode === 'hls' && streamData?.mp4Url && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStreamError(null);
+                      setTransportMode('mp4');
+                    }}
+                    className="px-4 py-2 rounded-md bg-white text-black text-xs font-semibold cursor-pointer hover:bg-neutral-200 hover:-translate-y-0.5 transition-all duration-200"
+                  >
+                    {t.player.switchToMp4}
+                  </button>
+                )}
               </div>
             )}
 
-            {/* VTT / Fallback Subtitle Overlay (hidden when JASSUB libass canvas is active) */}
+            {/* ASS fallback overlay, hidden when JASSUB libass canvas is active */}
             {subLang !== 'off' && !assActive && activeCues.length > 0 && (
               <div
                 data-testid="subtitle-overlay"
@@ -676,7 +696,7 @@ export function MonogatariPlayer({
                 {activeCues.map((cue) => (
                   <div
                     key={cue.id}
-                    style={{ fontSize: `${subFontSize}px` }}
+                    style={{ fontSize: '22px' }}
                     className="px-4 py-1.5 rounded-md leading-snug whitespace-pre-line max-w-3xl bg-black/82 text-white font-sans font-medium border border-white/15"
                   >
                     {cue.speaker && (
@@ -722,13 +742,13 @@ export function MonogatariPlayer({
             {/* SHAFT Black & White Bottom Overlay Control Bar */}
             <div
               data-testid="player-overlay-controls"
-              className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/80 to-transparent pt-12 pb-3 px-3 sm:px-5 transition-opacity duration-300 ${
+              className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/80 to-transparent pt-2 pb-2 px-2 sm:pt-12 sm:pb-3 sm:px-5 transition-opacity duration-300 ${
                 showOverlayBar ? 'opacity-100' : 'opacity-0 pointer-events-none'
               }`}
             >
               {/* Subtitle Settings Monochrome Popover anchored above overlay bar */}
               {showSubPanel && (
-                <div className="mb-3 rounded-lg bg-black/95 border border-white/30 p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-white shadow-xl">
+                <div className="mb-3 rounded-lg bg-black/95 border border-white/30 p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-white shadow-xl">
                   <div>
                     <label htmlFor="sub-lang-select" className="block font-mono text-white/65 mb-1.5">
                       {t.player.subLangLabel}
@@ -739,27 +759,11 @@ export function MonogatariPlayer({
                       onChange={(e) => setSubLang(e.target.value as 'vi' | 'en' | 'ja' | 'off')}
                       className="w-full rounded-md bg-black border border-white/25 px-3 py-1.5 text-white focus:outline-none focus:border-white cursor-pointer"
                     >
-                      <option value="vi">Tiếng Việt (ASS · JASSUB)</option>
-                      <option value="en">English (VTT)</option>
-                      <option value="ja">日本語 (VTT)</option>
+                      <option value="vi">Tiếng Việt (ASS)</option>
+                      <option value="en">English (ASS)</option>
+                      <option value="ja">日本語 (ASS)</option>
                       <option value="off">{t.player.subOff}</option>
                     </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="sub-size-range" className="block font-mono text-white/65 mb-1.5">
-                      {t.player.subSizeLabel}: {subFontSize}px
-                    </label>
-                    <input
-                      id="sub-size-range"
-                      type="range"
-                      min={16}
-                      max={32}
-                      step={2}
-                      value={subFontSize}
-                      onChange={(e) => setSubFontSize(Number(e.target.value))}
-                      className="w-full accent-white cursor-pointer"
-                    />
                   </div>
 
                   <div>
@@ -797,10 +801,10 @@ export function MonogatariPlayer({
               )}
 
               {/* Monochrome Progress Bar */}
-              <div className="relative flex items-center gap-3 mb-2.5">
+              <div className="relative flex items-center gap-2 sm:gap-3 mb-2.5">
                 <span
                   data-testid="timecode-readout"
-                  className="font-mono text-[11px] sm:text-xs text-white shrink-0 tabular-nums"
+                  className="font-mono text-[10px] sm:text-xs text-white shrink-0 tabular-nums"
                 >
                   {formatTimecode(currentTime, DEFAULT_FPS)}
                 </span>
@@ -824,20 +828,20 @@ export function MonogatariPlayer({
                   />
                 </div>
 
-                <span className="font-mono text-[11px] sm:text-xs text-white/70 shrink-0 tabular-nums">
+                <span className="font-mono text-[10px] sm:text-xs text-white/70 shrink-0 tabular-nums">
                   {formatDuration(effectiveDuration)}
                 </span>
               </div>
 
               {/* Monochrome Controls Row (Black & White) */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div className="flex flex-nowrap items-center justify-between gap-1 sm:gap-2">
+                <div className="flex flex-nowrap shrink-0 items-center gap-1 sm:gap-2">
                   {/* Play / Pause - Stark White Block */}
                   <button
                     type="button"
                     aria-label={isPlaying ? t.player.pause : t.player.play}
                     onClick={handleTogglePlay}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white text-black text-xs font-semibold hover:bg-neutral-200 hover:scale-[1.03] active:scale-100 transition-all duration-200 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-md bg-white text-black text-xs font-semibold hover:bg-neutral-200 hover:scale-[1.03] active:scale-100 transition-all duration-200 cursor-pointer"
                   >
                     {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
                     <span className="hidden sm:inline">{isPlaying ? t.player.pause : t.player.play}</span>
@@ -851,10 +855,10 @@ export function MonogatariPlayer({
                       aria-label={t.player.seekBack5Title}
                       title={t.player.seekBack5Title}
                       onClick={() => handleSeek(currentTime - 5)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-mono hover:bg-white hover:text-black transition-all duration-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-1.5 text-[11px] font-mono hover:bg-white hover:text-black transition-all duration-200 cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      -5s
+                      <span className="hidden sm:inline">-5s</span>
                     </button>
                     <span className="w-px h-4 bg-white/20" aria-hidden="true" />
                     <button
@@ -863,9 +867,9 @@ export function MonogatariPlayer({
                       aria-label={t.player.seekFwd5Title}
                       title={t.player.seekFwd5Title}
                       onClick={() => handleSeek(currentTime + 5)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-mono hover:bg-white hover:text-black transition-all duration-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-1.5 sm:px-2.5 py-1.5 text-[11px] font-mono hover:bg-white hover:text-black transition-all duration-200 cursor-pointer"
                     >
-                      +5s
+                      <span className="hidden sm:inline">+5s</span>
                       <RotateCw className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -906,12 +910,12 @@ export function MonogatariPlayer({
                 </div>
 
                 {/* Right Monochrome Utility Cluster */}
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <div className="flex flex-nowrap shrink-0 items-center gap-1 sm:gap-2">
                   <button
                     type="button"
                     data-testid="subtitles-toggle-btn"
                     onClick={() => setShowSubPanel((s) => !s)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-[11px] font-medium hover:scale-[1.03] active:scale-100 transition-all duration-200 cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-md border text-[11px] font-medium hover:scale-[1.03] active:scale-100 transition-all duration-200 cursor-pointer ${
                       showSubPanel || subLang !== 'off'
                         ? 'bg-white text-black border-white'
                         : 'bg-black/70 text-white border-white/25 hover:border-white'
@@ -932,7 +936,7 @@ export function MonogatariPlayer({
                       setPlaybackRate(rate);
                       if (videoRef.current) videoRef.current.playbackRate = rate;
                     }}
-                    className="rounded-md bg-black/80 border border-white/25 px-2 py-1.5 text-[11px] font-mono text-white focus:outline-none focus:border-white cursor-pointer hover:border-white/60 transition-colors"
+                    className="rounded-md bg-black/80 border border-white/25 px-1 sm:px-2 py-1.5 text-[11px] font-mono text-white focus:outline-none focus:border-white cursor-pointer hover:border-white/60 transition-colors"
                   >
                     <option value={0.5}>0.5x</option>
                     <option value={1}>1.0x</option>
@@ -945,7 +949,7 @@ export function MonogatariPlayer({
                     type="button"
                     aria-label={theaterMode ? t.player.theaterExit : t.player.theaterEnter}
                     onClick={() => setTheaterMode((v) => !v)}
-                    className="p-1.5 rounded-md border border-white/25 bg-black/70 text-white hover:bg-white hover:text-black hover:scale-[1.03] transition-all duration-200 cursor-pointer"
+                    className="p-1 sm:p-1.5 rounded-md border border-white/25 bg-black/70 text-white hover:bg-white hover:text-black hover:scale-[1.03] transition-all duration-200 cursor-pointer"
                   >
                     {theaterMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
                   </button>
@@ -954,7 +958,7 @@ export function MonogatariPlayer({
                     type="button"
                     aria-label={t.player.fullscreen}
                     onClick={handleToggleFullscreen}
-                    className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-white/25 bg-black/70 text-[11px] font-mono text-white hover:bg-white hover:text-black hover:scale-[1.03] transition-all duration-200 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-1 sm:px-2 py-1.5 rounded-md border border-white/25 bg-black/70 text-[11px] font-mono text-white hover:bg-white hover:text-black hover:scale-[1.03] transition-all duration-200 cursor-pointer"
                   >
                     <Maximize className="w-3.5 h-3.5" />
                   </button>

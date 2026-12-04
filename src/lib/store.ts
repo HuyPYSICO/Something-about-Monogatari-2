@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { HeroineName, SubtitleTrack, WatchOrderId } from '../data/monogatari-catalog';
+import { isAssSubtitleLocation } from './r2';
 
 export interface WatchProgressRecord {
   episodeId: string;
@@ -62,14 +63,22 @@ export function loadStore(): PersistedAppState {
     if (fs.existsSync(STATE_FILE)) {
       const raw = fs.readFileSync(STATE_FILE, 'utf8');
       const parsed = JSON.parse(raw) as Partial<PersistedAppState>;
+      const episodeOverrides =
+        parsed.episodeOverrides && typeof parsed.episodeOverrides === 'object'
+          ? parsed.episodeOverrides
+          : {};
+      for (const override of Object.values(episodeOverrides)) {
+        if (!override || typeof override !== 'object') continue;
+        if (!Array.isArray(override.r2Subtitles)) continue;
+        override.r2Subtitles = override.r2Subtitles
+          .filter((subtitle) => subtitle && isAssSubtitleLocation(subtitle.r2Key))
+          .map((subtitle) => ({ ...subtitle, format: 'ass' }));
+      }
       memoryState = {
         adminCredentialHash:
           typeof parsed.adminCredentialHash === 'string' ? parsed.adminCredentialHash : undefined,
         progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
-        episodeOverrides:
-          parsed.episodeOverrides && typeof parsed.episodeOverrides === 'object'
-            ? parsed.episodeOverrides
-            : {},
+        episodeOverrides,
         arcOverrides:
           parsed.arcOverrides && typeof parsed.arcOverrides === 'object' ? parsed.arcOverrides : {},
       };

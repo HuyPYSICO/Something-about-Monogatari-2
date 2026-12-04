@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STORY_ARCS } from '../data/monogatari-catalog.ts';
-import { resolveEpisodeStream, sanitizeMediaLocation } from './r2.ts';
+import { isAssSubtitleLocation, resolveEpisodeStream, sanitizeMediaLocation } from './r2.ts';
+
+test('subtitle locations accept ASS object keys and public URLs', () => {
+  assert.equal(isAssSubtitleLocation('monogatari/subs/bake-01.vi.ass'), true);
+  assert.equal(isAssSubtitleLocation('https://cdn.example/subs/bake%2D01.vi.ass?token=abc'), true);
+});
 
 test('resolveEpisodeStream returns pasted direct R2 https:// MP4 URL and sets mp4 transport when no HLS URL is provided', async () => {
   const sampleEp = STORY_ARCS[0].episodes[0];

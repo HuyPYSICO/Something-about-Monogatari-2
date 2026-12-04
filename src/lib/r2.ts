@@ -21,7 +21,7 @@ export interface R2ConfigStatus {
 export interface SignedSubtitleUrl {
   lang: 'vi' | 'en' | 'ja';
   label: string;
-  format: 'ass' | 'vtt';
+  format: 'ass';
   url: string;
   r2Key: string;
 }
@@ -110,6 +110,29 @@ export function getR2Client(): S3Client {
 
 export function isHttpUrl(value: string): boolean {
   return /^https?:\/\//i.test(value.trim());
+}
+
+export function isAssSubtitleLocation(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+
+  let subtitlePath: string;
+  if (isHttpUrl(trimmed)) {
+    try {
+      subtitlePath = new URL(trimmed).pathname;
+    } catch {
+      return false;
+    }
+  } else {
+    subtitlePath = trimmed.split(/[?#]/, 1)[0];
+  }
+
+  try {
+    subtitlePath = decodeURIComponent(subtitlePath);
+  } catch {
+    return false;
+  }
+  return subtitlePath.toLowerCase().endsWith('.ass');
 }
 
 export function sanitizeMediaLocation(rawValue: string): string {

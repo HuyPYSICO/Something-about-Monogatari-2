@@ -151,67 +151,35 @@ function parseTimestampToSec(raw: string): number {
   return Number.isFinite(parts[0]) ? parts[0] : 0;
 }
 
-export function parseVttOrAss(rawText: string, format: 'vtt' | 'ass'): SubtitleCue[] {
+export function parseAssSubtitles(rawText: string): SubtitleCue[] {
   if (!rawText || !rawText.trim()) return [];
   const lines = rawText.replace(/\r\n/g, '\n').split('\n');
   const cues: SubtitleCue[] = [];
 
-  if (format === 'ass') {
-    let idx = 0;
-    for (const line of lines) {
-      if (!line.startsWith('Dialogue:')) continue;
-      const body = line.slice('Dialogue:'.length).trim();
-      // Standard ASS Dialogue has 9 commas before Text
-      const fields = body.split(',');
-      if (fields.length < 10) continue;
-      const startSec = parseTimestampToSec(fields[1]);
-      const endSec = parseTimestampToSec(fields[2]);
-      const speaker = fields[4]?.trim() ?? '';
-      const rawContent = fields.slice(9).join(',');
-      const cleanedText = rawContent
-        .replace(/\{[^}]*\}/g, '')
-        .replace(/\\N/g, '\n')
-        .replace(/\\n/g, '\n')
-        .trim();
-      if (!cleanedText) continue;
-      cues.push({
-        id: `ass-${idx++}`,
-        startSec,
-        endSec,
-        text: cleanedText,
-        speaker: speaker || undefined,
-      });
-    }
-    return cues;
-  }
-
-  // WebVTT parser
-  let i = 0;
-  let cueIndex = 0;
-  while (i < lines.length) {
-    const line = lines[i].trim();
-    if (line.includes('-->')) {
-      const [startRaw, endRawWithSettings] = line.split('-->');
-      const endRaw = endRawWithSettings.trim().split(/\s+/)[0];
-      const startSec = parseTimestampToSec(startRaw);
-      const endSec = parseTimestampToSec(endRaw);
-      const textLines: string[] = [];
-      i++;
-      while (i < lines.length && lines[i].trim() !== '') {
-        textLines.push(lines[i].replace(/<[^>]+>/g, '').trim());
-        i++;
-      }
-      const text = textLines.join('\n').trim();
-      if (text) {
-        cues.push({
-          id: `vtt-${cueIndex++}`,
-          startSec,
-          endSec,
-          text,
-        });
-      }
-    }
-    i++;
+  let idx = 0;
+  for (const line of lines) {
+    if (!line.startsWith('Dialogue:')) continue;
+    const body = line.slice('Dialogue:'.length).trim();
+    // Standard ASS Dialogue has 9 commas before Text
+    const fields = body.split(',');
+    if (fields.length < 10) continue;
+    const startSec = parseTimestampToSec(fields[1]);
+    const endSec = parseTimestampToSec(fields[2]);
+    const speaker = fields[4]?.trim() ?? '';
+    const rawContent = fields.slice(9).join(',');
+    const cleanedText = rawContent
+      .replace(/\{[^}]*\}/g, '')
+      .replace(/\\N/g, '\n')
+      .replace(/\\n/g, '\n')
+      .trim();
+    if (!cleanedText) continue;
+    cues.push({
+      id: `ass-${idx++}`,
+      startSec,
+      endSec,
+      text: cleanedText,
+      speaker: speaker || undefined,
+    });
   }
   return cues;
 }

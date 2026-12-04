@@ -29,18 +29,15 @@
 }
 
 .player-video-stage {
-  isolation: isolate;
+  position: relative;
 }
 
 .player-video-stage > video {
-  position: relative;
-  z-index: 0;
-  transform: translateZ(0);
+  display: block;
 }
 
 .player-video-stage > video + canvas.JASSUB {
   z-index: 1;
-  transform: translateZ(0);
 }
 
 .player-video-stage:fullscreen {
@@ -55,11 +52,18 @@
 
 .player-video-stage[data-controls-hidden="true"] > video,
 .player-video-stage:fullscreen > video {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   opacity: 1;
   visibility: visible;
+}
+
+@media (max-width: 639px) and (orientation: portrait) {
+  .player-video-stage:not([data-controls-hidden="true"]) > video + canvas.JASSUB {
+    margin-top: -3.5rem !important;
+  }
 }
 
 /* Custom scrollbar for minimalist brutalist dark theme */

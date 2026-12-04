@@ -20,6 +20,7 @@ import {
   createSignedPutUrl,
   getR2PublicStatus,
   initMultipartUpload,
+  isAssSubtitleLocation,
   isR2Configured,
   resolveEpisodeStream,
   sanitizeMediaLocation,
@@ -163,41 +164,42 @@ Dialogue: 0,0:00:13.80,0:00:18.50,Default,Araragi,0,0,0,,{\\fad(120,120)}Phụ �
 Dialogue: 0,0:00:19.00,0:00:23.60,Default,System,0,0,0,,{\\fad(120,120)}Something about Monogatari — Luồng phát đã sẵn sàng.`;
   }
 
-  if (lang === 'en') {
-    return `WEBVTT
+  const buildAss = (dialogues: string) => `[Script Info]
+Title: ${title} - Something about Monogatari
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+WrapStyle: 0
+ScaledBorderAndShadow: yes
 
-00:00:00.500 --> 00:00:03.800
-That was the exact second I realized — she weighed nothing at all.
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Liberation Sans,42,&H00F5F5F0,&H000000FF,&H000A0A0A,&H800A0A0A,-1,0,0,0,100,100,0,0,1,2.2,1,2,48,48,36,1
 
-00:00:04.500 --> 00:00:08.500
-Stop staring like that, Araragi-kun. Would you prefer a stapler in your mouth?
-
-00:00:09.000 --> 00:00:13.200
-People can only save themselves. Nobody else can save anyone.
-
-00:00:13.800 --> 00:00:18.500
-Press Left or Right arrow keys to seek 5 seconds backward or forward.
-
-00:00:19.000 --> 00:00:23.600
-Adaptive HLS & MP4 Range stream ready.`;
-  }
-
-  return `WEBVTT
-
-00:00:00.500 --> 00:00:03.800
-その瞬間、俺は気づいてしまった——彼女には体重がなかったのだ。
-
-00:00:04.500 --> 00:00:08.500
-あんまりジロジロ見ないでくれるかしら、阿良々木くん。
-
-00:00:09.000 --> 00:00:13.200
-人は一人で勝手に助かるだけ。誰かが誰かを助けることなんてできない。
-
-00:00:13.800 --> 00:00:18.500
-矢印キーで5秒の早送り・巻き戻しが可能です。
-
-00:00:19.000 --> 00:00:23.600
-Something about Monogatari ストリーミングデモ。`;
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+${dialogues}`;
+  const lines =
+    lang === 'en'
+      ? [
+          ['0:00:00.50', '0:00:03.80', 'Araragi', 'That was the exact second I realized — she weighed nothing at all.'],
+          ['0:00:04.50', '0:00:08.50', 'Senjougahara', 'Stop staring like that, Araragi-kun. Would you prefer a stapler in your mouth?'],
+          ['0:00:09.00', '0:00:13.20', 'Oshino', 'People can only save themselves. Nobody else can save anyone.'],
+          ['0:00:13.80', '0:00:18.50', 'System', 'Press Left or Right arrow keys to seek 5 seconds backward or forward.'],
+          ['0:00:19.00', '0:00:23.60', 'System', 'Adaptive HLS & MP4 Range stream ready.'],
+        ]
+      : [
+          ['0:00:00.50', '0:00:03.80', 'Araragi', 'その瞬間、俺は気づいてしまった——彼女には体重がなかったのだ。'],
+          ['0:00:04.50', '0:00:08.50', 'Senjougahara', 'あんまりジロジロ見ないでくれるかしら、阿良々木くん。'],
+          ['0:00:09.00', '0:00:13.20', 'Oshino', '人は一人で勝手に助かるだけ。誰かが誰かを助けることなんてできない。'],
+          ['0:00:13.80', '0:00:18.50', 'System', '矢印キーで5秒の早送り・巻き戻しが可能です。'],
+          ['0:00:19.00', '0:00:23.60', 'System', 'Something about Monogatari ストリーミングデモ。'],
+        ];
+  return buildAss(
+    lines
+      .map(([start, end, speaker, text]) => `Dialogue: 0,${start},${end},Default,${speaker},0,0,0,,${text}`)
+      .join('\n')
+  );
 }
 
 async function startServer() {
@@ -275,7 +277,7 @@ async function startServer() {
     }
   });
 
-  // Demo subtitle endpoint (.ass and .vtt)
+  // Demo subtitle endpoint (.ass)
   app.get('/api/demo-media/subtitles/:episodeId/:lang', (req, res) => {
     const { episodeId, lang } = req.params;
     const match = findEpisodeById(episodeId);
@@ -295,7 +297,7 @@ async function startServer() {
       lang,
       ov?.title || match.episode.title
     );
-    res.setHeader('Content-Type', lang === 'vi' ? 'text/plain; charset=utf-8' : 'text/vtt; charset=utf-8');
+    res.setHeader('Content-Type', 'text/x-ssa; charset=utf-8');
     res.send(content);
   });
 
@@ -562,7 +564,6 @@ async function startServer() {
       r2HlsKey,
       subtitleLang,
       subtitleKey,
-      subtitleFormat,
       thumbnailUrl,
       arcCoverImage,
       code,
@@ -581,7 +582,6 @@ async function startServer() {
       r2HlsKey?: string;
       subtitleLang?: 'vi' | 'en' | 'ja';
       subtitleKey?: string;
-      subtitleFormat?: 'ass' | 'vtt';
       thumbnailUrl?: string;
       arcCoverImage?: string;
       code?: string;
@@ -604,17 +604,20 @@ async function startServer() {
 
       if (subtitleLang && subtitleKey !== undefined && subtitleKey.trim()) {
         const cleanSubKey = sanitizeR2Key(subtitleKey);
+        if (!isAssSubtitleLocation(cleanSubKey)) {
+          res.status(400).json({ error: 'Phụ đề phải dùng tệp .ass.' });
+          return;
+        }
         const labelMap = {
-          vi: 'Tiếng Việt (ASS/VTT)',
-          en: 'English (VTT)',
-          ja: '日本語 (VTT)',
+          vi: 'Tiếng Việt (ASS)',
+          en: 'English (ASS)',
+          ja: '日本語 (ASS)',
         };
-        const fmt: 'ass' | 'vtt' = subtitleFormat === 'ass' ? 'ass' : 'vtt';
         nextSubs = nextSubs.filter((s) => s.lang !== subtitleLang);
         nextSubs.push({
           lang: subtitleLang,
           label: labelMap[subtitleLang],
-          format: fmt,
+          format: 'ass',
           r2Key: cleanSubKey,
         });
       }

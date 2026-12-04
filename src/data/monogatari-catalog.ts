@@ -21,7 +21,7 @@ export type HeroineName =
 export interface SubtitleTrack {
   lang: 'vi' | 'en' | 'ja';
   label: string;
-  format: 'ass' | 'vtt';
+  format: 'ass';
   r2Key: string;
 }
 
@@ -298,9 +298,9 @@ const IMG_SHINOBU_MON = '/assets/ln-covers/shinobu.jpg';
 
 function makeSubs(slug: string): SubtitleTrack[] {
   return [
-    { lang: 'vi', label: 'Tiếng Việt (ASS/VTT)', format: 'ass', r2Key: `monogatari/subs/${slug}.vi.ass` },
-    { lang: 'en', label: 'English (VTT)', format: 'vtt', r2Key: `monogatari/subs/${slug}.en.vtt` },
-    { lang: 'ja', label: '日本語 (VTT)', format: 'vtt', r2Key: `monogatari/subs/${slug}.ja.vtt` },
+    { lang: 'vi', label: 'Tiếng Việt (ASS)', format: 'ass', r2Key: `monogatari/subs/${slug}.vi.ass` },
+    { lang: 'en', label: 'English (ASS)', format: 'ass', r2Key: `monogatari/subs/${slug}.en.ass` },
+    { lang: 'ja', label: '日本語 (ASS)', format: 'ass', r2Key: `monogatari/subs/${slug}.ja.ass` },
   ];
 }
 

@@ -7,7 +7,7 @@ import {
   getPreviousEpisode,
   stepFrame,
   formatTimecode,
-  parseVttOrAss,
+  parseAssSubtitles,
   getActiveSubtitleCues,
 } from './watch-order';
 
@@ -79,13 +79,13 @@ test('Frame-by-frame stepping advances and rewinds exact 23.976fps frames within
   assert.equal(formatTimecode(65.5, 24), '01:05.12');
 });
 
-test('VTT and ASS subtitle parsers extract cues, speakers, and respect sync offset', () => {
+test('ASS subtitle parser extracts cues and speakers and respects sync offset', () => {
   const sampleAss = `[Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:01.00,0:00:03.50,Default,Araragi,0,0,0,,{\\i1}Cơ thể cậu ấy nhẹ bẫng.{\\i0}\\NCô ấy không có trọng lượng.
 Dialogue: 0,0:00:04.00,0:00:05.20,Default,Senjougahara,0,0,0,,Đừng nhìn chằm chằm vào trọng lượng của tôi nữa.`;
 
-  const assCues = parseVttOrAss(sampleAss, 'ass');
+  const assCues = parseAssSubtitles(sampleAss);
   assert.equal(assCues.length, 2);
   assert.equal(assCues[0].speaker, 'Araragi');
   assert.equal(assCues[0].text, 'Cơ thể cậu ấy nhẹ bẫng.\nCô ấy không có trọng lượng.');
@@ -98,12 +98,4 @@ Dialogue: 0,0:00:04.00,0:00:05.20,Default,Senjougahara,0,0,0,,Đừng nhìn ch�
   const activeWithOffset = getActiveSubtitleCues(assCues, 2.0, 1500);
   assert.equal(activeWithOffset.length, 0);
 
-  const sampleVtt = `WEBVTT
-
-00:00:01.000 --> 00:00:03.000
-Hitagi Senjougahara fell from the sky.`;
-  const vttCues = parseVttOrAss(sampleVtt, 'vtt');
-  assert.equal(vttCues.length, 1);
-  assert.equal(vttCues[0].startSec, 1);
-  assert.equal(vttCues[0].endSec, 3);
 });
