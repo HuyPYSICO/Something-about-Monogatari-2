@@ -1,0 +1,6 @@
+{
+  "name": "Koyomi Archive — Monogatari Series Cinema",
+  "description": "Nền tảng xem anime chuyên biệt cho Monogatari Series với bộ chuyển đổi 3 thứ tự xem, trình phát tua từng khung hình và lưu trữ phân phối qua Cloudflare R2.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

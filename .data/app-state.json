@@ -1,0 +1,103 @@
+{
+  "adminCredentialHash": "95aee448cc92c888fc7359d1671a7e30:ff423e2d782c4670d3a21a095ffaa5d0bdeaf7936e0d80abefcccbdd2ad882f2cb00fcdc5a0efe5d1d0680052b5eca93844efaec1b7f2ffc57f8305ba330d9f6",
+  "progress": {
+    "bake-01": {
+      "episodeId": "bake-01",
+      "positionSec": 1546.16,
+      "durationSec": 1557.077,
+      "completed": true,
+      "watchOrder": "light-novel",
+      "updatedAt": "2026-12-04T09:20:06.184Z"
+    },
+    "bake-02": {
+      "episodeId": "bake-02",
+      "positionSec": 1539.05,
+      "durationSec": 1539.05,
+      "completed": true,
+      "watchOrder": "light-novel",
+      "updatedAt": "2026-12-04T09:20:50.515Z"
+    }
+  },
+  "episodeOverrides": {
+    "bake-01": {
+      "r2VideoKey": "https://pub-5fd55fd100b645499c0a2e594415ff25.r2.dev/bakemonogatari/1.mp4",
+      "r2HlsKey": "monogatari/bakemonogatari/ep01/master.m3u8",
+      "r2Subtitles": [
+        {
+          "lang": "ja",
+          "label": "日本語 (VTT)",
+          "format": "vtt",
+          "r2Key": "monogatari/subs/bake-01.ja.vtt"
+        },
+        {
+          "lang": "vi",
+          "label": "Tiếng Việt (ASS/VTT)",
+          "format": "ass",
+          "r2Key": "https://pub-5fd55fd100b645499c0a2e594415ff25.r2.dev/bakemonogatari/ass/vietsub/Monogatari%20(2009)%20-%20S01E01%20-%20001%20-%20Hitagi%20Crab%20Part%201%20%5BBluray-1080p%5D%5B10bit%5D%5Bx264%5D%5BOpus%202.0%5D%5BJA%5D.vi.ass"
+        },
+        {
+          "lang": "en",
+          "label": "English (VTT)",
+          "format": "vtt",
+          "r2Key": "https://pub-5fd55fd100b645499c0a2e594415ff25.r2.dev/bakemonogatari/ass/1.ass"
+        }
+      ],
+      "thumbnailUrl": "",
+      "code": "BAKE·01",
+      "title": "Hitagi Crab — Phần I",
+      "japaneseTitle": "ひたぎクラブ 其ノ壹",
+      "heroine": "Hitagi Senjougahara",
+      "narrator": "Koyomi Araragi",
+      "synopsis": "Cuộc chạm trán định mệnh tại cầu thang xoắn và lời đe dọa bằng dập ghim khiến Koyomi dẫn Hitagi tới tòa nhà hoang gặp Meme Oshino.",
+      "durationSec": 1452,
+      "opStartSec": 112,
+      "opEndSec": 202,
+      "edStartSec": 1350,
+      "edEndSec": 1440,
+      "updatedAt": "2026-12-04T06:57:49.985Z"
+    },
+    "bake-02": {
+      "r2VideoKey": "https://pub-5fd55fd100b645499c0a2e594415ff25.r2.dev/bakemonogatari/2.mp4",
+      "r2HlsKey": "monogatari/bakemonogatari/ep02/master.m3u8",
+      "r2Subtitles": [
+        {
+          "lang": "en",
+          "label": "English (VTT)",
+          "format": "vtt",
+          "r2Key": "monogatari/subs/bake-02.en.vtt"
+        },
+        {
+          "lang": "ja",
+          "label": "日本語 (VTT)",
+          "format": "vtt",
+          "r2Key": "monogatari/subs/bake-02.ja.vtt"
+        },
+        {
+          "lang": "vi",
+          "label": "Tiếng Việt (ASS/VTT)",
+          "format": "ass",
+          "r2Key": "https://pub-5fd55fd100b645499c0a2e594415ff25.r2.dev/bakemonogatari/ass/vietsub/Monogatari%20(2009)%20-%20S01E02%20-%20002%20-%20Hitagi%20Crab%20Part%202%20%5BBluray-1080p%5D%5B10bit%5D%5Bx264%5D%5BOpus%202.0%5D%5BJA%5D.vi.ass"
+        }
+      ],
+      "thumbnailUrl": "",
+      "code": "BAKE·02",
+      "title": "Hitagi Crab — Phần II",
+      "japaneseTitle": "ひたぎクラブ 其ノ貳",
+      "heroine": "Hitagi Senjougahara",
+      "narrator": "Koyomi Araragi",
+      "synopsis": "Nghi thức đối mặt với Thần Cua Trọng Lượng và bí mật gia đình bị đánh đổi của Senjougahara.",
+      "durationSec": 1452,
+      "opStartSec": 88,
+      "opEndSec": 178,
+      "edStartSec": 1350,
+      "edEndSec": 1440,
+      "updatedAt": "2026-12-04T07:02:31.255Z"
+    }
+  },
+  "arcOverrides": {
+    "hitagi-crab": {
+      "coverImage": "/assets/ln-covers/bake-eng-1.jpg",
+      "updatedAt": "2026-12-04T07:02:31.256Z"
+    }
+  }
+}
